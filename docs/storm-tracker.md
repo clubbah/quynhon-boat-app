@@ -82,7 +82,11 @@ Rules built on the two lists:
   answered with a well-formed body, and every cyclone in EVENTS4APP to be in the
   cyclone list too. Otherwise the refresh fails and the last reading stays up.
 - GDACS keeps a storm listed for days after its last advisory (AKVAN-26 was still
-  `iscurrent` 2.9 days later). A storm with no update for 48 hours is treated as over.
+  `iscurrent` 2.9 days later). A storm with no update for 48 hours has gone quiet. If
+  it was no threat (monitor level) it is treated as over. If it was a watch or a
+  warning it is kept: the snapshot carries `quietSince` (the last advisory time) and
+  the pages show it as an old reading they cannot vouch for. It goes away when GDACS
+  marks it not current, drops it from both lists, or a new advisory grades it lower.
 - The cyclone list sends each storm as many features. From Vietnam it had a Point,
   track lines and wind polygons per storm (86 features for two storms); the server
   got 33 features for the same two. The position is taken from the Point, or from a

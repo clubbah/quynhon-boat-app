@@ -13,6 +13,12 @@
  *                                 ("Last checked 22 Nov, 14:36 (2 hr ago)")
  *   stale    3 hours or older     the page says it cannot check, and gives
  *                                 the old reading as history, not as now
+ *
+ * A reading's age normally counts from when the tracker last fetched it
+ * (updatedAt). When the storm on the page has gone quiet, with no GDACS
+ * advisory for two days, the snapshot carries quietSince and the age counts
+ * from that advisory instead, so a storm that was a threat stays visible as
+ * an old reading rather than vanishing or being shown as current.
  *   missing  no reading at all    the page says it cannot check
  *
  * Every function takes `t`, a (key) => string lookup in the page language.
@@ -23,8 +29,12 @@ export const STALE_MS = 3 * 60 * 60 * 1000;
 
 /** { state: 'fresh' | 'aging' | 'stale' | 'missing', ageMs, at } */
 export function stormFreshness(snapshot, now = Date.now()) {
-  const at = snapshot && snapshot.updatedAt ? Date.parse(snapshot.updatedAt) : NaN;
+  let at = snapshot && snapshot.updatedAt ? Date.parse(snapshot.updatedAt) : NaN;
   if (!Number.isFinite(at)) return { state: 'missing', ageMs: null, at: null };
+  // A storm GDACS has stopped updating: the reading is as old as its last
+  // advisory, however recently the tracker fetched it.
+  const quiet = snapshot.quietSince ? Date.parse(snapshot.quietSince) : NaN;
+  if (Number.isFinite(quiet) && quiet < at) at = quiet;
   const ageMs = Math.max(0, now - at);
   const state = ageMs >= STALE_MS ? 'stale' : ageMs >= AGING_MS ? 'aging' : 'fresh';
   return { state, ageMs, at };

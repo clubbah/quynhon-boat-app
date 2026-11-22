@@ -298,6 +298,11 @@ describe('stormReading', () => {
     expect(stormReading({ active: false }, NOW)).toBeNull();                                  // no timestamp
   });
 
+  it('does not count a storm GDACS has gone quiet on as a check of today', () => {
+    const quiet = { ...stormActive('2026-11-22T05:55:00Z'), quietSince: '2026-11-20T05:00:00.000Z' };
+    expect(stormReading(quiet, NOW)).toBeNull();
+  });
+
   it('does not count a snapshot the tracker is repeating because it could not refresh', () => {
     const repeated = { ...stormClear('2026-11-22T05:40:00Z'), refreshFailedAt: '2026-11-22T05:58:00.000Z' };
     expect(stormReading(repeated, NOW)).toBeNull();

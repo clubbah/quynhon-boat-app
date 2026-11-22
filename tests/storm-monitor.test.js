@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { stormFreshness, stormStatusView } from '../public/js/storm-state.js';
+import { translate } from '../public/js/i18n-data.js';
 
 // The storm monitor keeps its cache in module state, so every test loads a
 // fresh copy and talks to a fake GDACS.
@@ -305,22 +307,97 @@ describe('storm snapshot: the 100-event cap on the main list', () => {
     expect(s.storm.name).toBe('KALMAEGI');
   });
 
-  it('treats a storm with no GDACS update for two days as over', async () => {
-    // GDACS keeps a finished storm listed as current for days.
-    const ended = event('TC', 1001300, 'KALMAEGI-26', 109.1, 13.6, { todate: gdacsTime(T0 - 49 * HOUR) });
-    gdacs.set(LIST_URL, list(quake));
-    gdacs.set(TC_URL, cyclones(ended));
-    expect(await storms.getStormSnapshot()).toMatchObject({ active: false, threat: { level: 'none' } });
-    expect(calls).not.toContain(geomUrl(1001300));
+});
+
+describe('storm snapshot: a storm GDACS has gone quiet on', () => {
+  // GDACS keeps a storm listed as current for days after its last advisory,
+  // and a real storm near Vietnam gets one every 6 hours. After 48 hours of
+  // silence the storm has dissipated or GDACS has stopped updating it, and the
+  // data cannot tell which.
+  const QUIET = gdacsTime(T0 - 49 * HOUR);
+  const quietSince = new Date(T0 - 49 * HOUR).toISOString();
+  const quietThreat = event('TC', 1001300, 'KALMAEGI-26', 112.5, 13.5, { alertlevel: 'Red', todate: QUIET, affectedcountries: [{ iso2: 'VN' }] });
+  const quietNoThreat = event('TC', 1001301, 'FUNG-WONG-26', 140.0, 15.0, { todate: QUIET });
+
+  it('treats it as over when it was no threat to Quy Nhon', async () => {
+    gdacsSays([quake], cyclones(quietNoThreat));
+    gdacs.set(geomUrl(1001301), geometry(140.0, 15.0));
+    const s = await storms.getStormSnapshot();
+    expect(s).toMatchObject({ active: false, threat: { level: 'none' } });
+    expect(s.quietSince).toBeUndefined();
+    expect(calls).toContain(geomUrl(1001301));     // its track is read to know what it was
   });
 
-  it('keeps a storm updated within two days, and one whose update time is unknown', async () => {
+  it('keeps it when it was a watch or a warning, dated from its last advisory', async () => {
+    gdacsSays([quake], cyclones(quietThreat));
+    gdacs.set(geomUrl(1001300), geometry(112.5, 13.5));
+    const s = await storms.getStormSnapshot();
+    expect(s.active).toBe(true);
+    expect(s.storm.name).toBe('KALMAEGI');
+    expect(s.threat.level).toBe('warning');
+    expect(s.storm).toMatchObject({ quiet: true, lastUpdateAt: quietSince });
+    expect(s.quietSince).toBe(quietSince);
+    expect(s.updatedAt).toBe(new Date(T0).toISOString()); // fetched just now, and that is not what the page dates it by
+
+    // What a visitor sees: not an all clear, not a live warning, but an old
+    // reading the page cannot vouch for, with the storm named.
+    const en = (k) => translate('en', k);
+    expect(stormFreshness(s, T0).state).toBe('stale');
+    const view = stormStatusView(s, { t: en, now: T0, fmtClock: () => '13:00', fmtWhen: () => 'Nov 20, 12:00' });
+    expect(view.cls).toBe('unknown');
+    expect(view.title).toBe('Can\'t check for storms right now');
+    expect(view.desc).toContain('has not refreshed since Nov 20, 12:00 (2 days ago)');
+    expect(view.desc).toContain('The last reading then: Warning: KALMAEGI approaching.');
+    expect(view.showMeta).toBe(false);
+  });
+
+  it('keeps it through later refreshes, for as long as GDACS lists it and says nothing new', async () => {
+    gdacsSays([quake], cyclones(quietThreat));
+    gdacs.set(geomUrl(1001300), geometry(112.5, 13.5));
+    await storms.getStormSnapshot();
+    later(5 * 24 * HOUR);
+    const s = await storms.getStormSnapshot();
+    expect(s.active).toBe(true);
+    expect(s.quietSince).toBe(quietSince);
+  });
+
+  it('lets it go when GDACS marks it not current, drops it from both lists, or grades it lower in a new advisory', async () => {
+    gdacs.set(geomUrl(1001300), geometry(112.5, 13.5));
+
+    const notCurrent = event('TC', 1001300, 'KALMAEGI-26', 112.5, 13.5, { alertlevel: 'Red', todate: QUIET, iscurrent: 'false' });
+    gdacsSays([quake], cyclones(notCurrent));
+    expect(await storms.getStormSnapshot()).toMatchObject({ active: false });
+
+    await freshModule();
+    gdacsSays([quake], list());
+    expect(await storms.getStormSnapshot()).toMatchObject({ active: false });
+
+    // A new advisory: the storm is far out to sea again and no longer a threat.
+    await freshModule();
+    const fresh = event('TC', 1001300, 'KALMAEGI-26', 140.0, 15.0, { todate: gdacsTime(T0 - 2 * HOUR) });
+    gdacsSays([quake, fresh]);
+    gdacs.set(geomUrl(1001300), geometry(140.0, 15.0));
+    const s = await storms.getStormSnapshot();
+    expect(s).toMatchObject({ active: true, threat: { level: 'monitor' } });
+    expect(s.quietSince).toBeUndefined();
+    expect(s.storm.quiet).toBeUndefined();
+  });
+
+  it('does not call it all clear after dropping a quiet storm if a list had a problem', async () => {
+    gdacs.set(LIST_URL, 503);
+    gdacs.set(TC_URL, cyclones(quietNoThreat));
+    gdacs.set(geomUrl(1001301), geometry(140.0, 15.0));
+    expect(await storms.getStormSnapshot()).toBeNull();
+  });
+
+  it('does not treat a storm as quiet when it was updated within two days or its update time is unknown', async () => {
     gdacs.set(geomUrl(1001300), geometry(112.5, 13.5));
     for (const todate of [gdacsTime(T0 - 47 * HOUR), null, 'not a date']) {
       await freshModule();
-      gdacs.set(LIST_URL, list(quake));
-      gdacs.set(TC_URL, cyclones(event('TC', 1001300, 'KALMAEGI-26', 112.5, 13.5, { todate })));
-      expect((await storms.getStormSnapshot()).active).toBe(true);
+      gdacsSays([quake], cyclones(event('TC', 1001300, 'KALMAEGI-26', 112.5, 13.5, { todate })));
+      const s = await storms.getStormSnapshot();
+      expect(s.active).toBe(true);
+      expect(s.quietSince).toBeUndefined();
     }
   });
 });

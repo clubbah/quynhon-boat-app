@@ -39,10 +39,17 @@ const BASIN = { minLng: 99, maxLng: 170, minLat: -5, maxLat: 45 };
 const GDACS_TC_LIST = 'https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtype=TC';
 
 // GDACS keeps a storm listed as current for days after its last advisory (one
-// was still listed 2.9 days later). A storm with no update for this long is
-// treated as over, or a storm that has ended would stay on the page as a
-// warning. The capped list used to drop them after about a day and a half.
-const STORM_OVER_AFTER_MS = 48 * 60 * 60 * 1000;
+// was still listed 2.9 days later), and a real storm near Vietnam gets an
+// advisory every 6 hours. So a storm with no update for this long has gone
+// quiet: it has dissipated, or GDACS has stopped updating it, and the data
+// cannot tell those apart. What happens next depends on what it was:
+//   - no threat to Quy Nhon (monitor level): it is treated as over.
+//   - a watch or a warning: it is kept, marked quiet with its last update
+//     time, and the pages show it as an old reading they cannot vouch for
+//     (see storm-state.js). A threat must not disappear by going silent. It
+//     goes away when GDACS marks it not current, drops it from both lists, or
+//     a fresh advisory puts it at monitor level.
+const STORM_QUIET_AFTER_MS = 48 * 60 * 60 * 1000;
 
 // Refresh fast while a storm is active so the home banner reads as live, and
 // relax when the basin is clear to stay light on the GDACS API.
@@ -201,10 +208,10 @@ async function listCandidates(now = Date.now()) {
 
   const candidates = [...byId.values()]
     .filter((e) => inBasin(e.lng, e.lat))
-    .filter((e) => !isOver(e, now));
+    .map((e) => ({ ...e, quiet: isQuiet(e, now) }));
   if (!candidates.length && problems.length) throw new Error(problems.join('; '));
   if (problems.length) console.warn('[Storm] a storm list had a problem, carrying on with what was found:', problems.join('; '));
-  return candidates;
+  return { candidates, problems };
 }
 
 // GDACS times are UTC written without a marker ("2026-11-19T18:00:00").
@@ -213,27 +220,31 @@ function gdacsTime(s) {
   return Date.parse(/(Z|[+-]\d{2}:?\d{2})$/.test(s) ? s : `${s}Z`);
 }
 
-// A storm with no GDACS update for two days is over. One with no usable time
-// is kept: when in doubt, show it.
-function isOver(ev, now) {
+// No GDACS update for two days. A storm with no usable time is not quiet:
+// when in doubt, treat it as live.
+function isQuiet(ev, now) {
   const at = gdacsTime(ev.lastUpdate);
-  return Number.isFinite(at) && now - at > STORM_OVER_AFTER_MS;
+  return Number.isFinite(at) && now - at > STORM_QUIET_AFTER_MS;
 }
 
 // Throws whenever the answer would be incomplete. Only two things may come
 // back: "GDACS lists no tropical cyclone in our basin" (emptySnapshot), or
 // every storm in the basin, loaded.
 async function buildSnapshot() {
-  const candidates = await listCandidates();
+  const { candidates, problems } = await listCandidates();
   if (!candidates.length) return emptySnapshot();
 
-  const storms = [];
+  const loaded = [];
   const failed = [];
   for (const ev of candidates) {
     try {
       const storm = normalizeStorm(ev, await fetchJson(ev.geometryUrl));
-      if (storm) storms.push(storm);
-      else failed.push(ev.name);
+      if (storm) {
+        const at = gdacsTime(ev.lastUpdate);
+        storm.lastUpdateAt = Number.isFinite(at) ? new Date(at).toISOString() : null;
+        if (ev.quiet) storm.quiet = true;
+        loaded.push(storm);
+      } else failed.push(ev.name);
     } catch (err) {
       failed.push(ev.name);
       console.warn('[Storm] geometry fetch failed for', ev.name, '-', err.message);
@@ -249,6 +260,15 @@ async function buildSnapshot() {
     throw new Error(`could not load ${failed.length} of ${candidates.length} storms in the basin: ${failed.join(', ')}`);
   }
 
+  // A storm that has gone quiet (see STORM_QUIET_AFTER_MS) is over if it was
+  // no threat, and stays if it was a watch or a warning.
+  const storms = loaded.filter((s) => !s.quiet || s.threat.level === 'watch' || s.threat.level === 'warning');
+  if (!storms.length) {
+    // Calling it all clear still needs both lists to have answered properly.
+    if (problems.length) throw new Error(problems.join('; '));
+    return emptySnapshot();
+  }
+
   // The most threatening storm is the one whose track gets closest to Quy Nhon.
   storms.sort((a, b) => (a.threat.distanceKm ?? 1e9) - (b.threat.distanceKm ?? 1e9));
   const primary = storms[0];
@@ -259,7 +279,7 @@ async function buildSnapshot() {
     distanceKm: s.threat.distanceKm, currentDistanceKm: s.threat.currentDistanceKm, level: s.threat.level,
   }));
 
-  return {
+  const snapshot = {
     active: true,
     updatedAt: new Date().toISOString(),
     quyNhon: QUY_NHON,
@@ -267,6 +287,11 @@ async function buildSnapshot() {
     storm: primary,
     others,
   };
+  // The storm on the page has gone quiet: this reading is as old as GDACS's
+  // last word on it, however recently it was fetched. The pages date it from
+  // here (storm-state.js) and the daily record does not count it as a check.
+  if (primary.quiet && primary.lastUpdateAt) snapshot.quietSince = primary.lastUpdateAt;
+  return snapshot;
 }
 
 function emptySnapshot() {

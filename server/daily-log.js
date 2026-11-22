@@ -230,6 +230,9 @@ export function stormReading(snapshot, nowMs) {
   // The tracker could not refresh and is repeating its last good snapshot.
   // That reading was counted when it was fresh. It is not a new check.
   if (snapshot.refreshFailedAt) return null;
+  // GDACS has had nothing new on this storm for two days. The site shows it
+  // as an old reading, so it is not a check of today either.
+  if (snapshot.quietSince) return null;
   const at = Date.parse(snapshot.updatedAt);
   if (!Number.isFinite(at) || nowMs - at > STORM_FRESH_MS) return null;
   if (!snapshot.active || !snapshot.storm) return { level: 'none', name: null, km: null, wind: null };

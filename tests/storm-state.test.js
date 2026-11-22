@@ -32,6 +32,15 @@ describe('stormFreshness', () => {
     }
   });
 
+  it('dates a quiet storm from its last GDACS advisory, not from when it was fetched', () => {
+    const fetchedNow = { ...stormAt(NOW - 2 * MIN), quietSince: new Date(NOW - 50 * 60 * MIN).toISOString() };
+    expect(stormFreshness(fetchedNow, NOW)).toMatchObject({ state: 'stale', ageMs: 50 * 60 * MIN });
+    // A quietSince that is somehow newer than the fetch does not make a reading younger.
+    const odd = { ...stormAt(NOW - 5 * 60 * MIN), quietSince: new Date(NOW - MIN).toISOString() };
+    expect(stormFreshness(odd, NOW).ageMs).toBe(5 * 60 * MIN);
+    expect(stormFreshness({ ...stormAt(NOW - 2 * MIN), quietSince: 'not a date' }, NOW).state).toBe('fresh');
+  });
+
   it('does not treat a clock that is slightly behind as a negative age', () => {
     expect(stormFreshness(clearAt(NOW + 30000), NOW)).toMatchObject({ state: 'fresh', ageMs: 0 });
   });
