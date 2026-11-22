@@ -34,6 +34,13 @@ const GDACS_EVENTLIST = 'https://www.gdacs.org/gdacsapi/api/events/geteventlist/
 // Atlantic / East-Pacific systems we never need to fetch geometry for.
 const BASIN = { minLng: 99, maxLng: 170, minLat: -5, maxLat: 45 };
 
+// The same basin as a WKT polygon, for the list of recent events by area (see
+// listCandidates). days=2: a storm with no GDACS update for two days is over.
+const BASIN_WKT = `POLYGON((${BASIN.minLng} ${BASIN.minLat},${BASIN.maxLng} ${BASIN.minLat},`
+  + `${BASIN.maxLng} ${BASIN.maxLat},${BASIN.minLng} ${BASIN.maxLat},${BASIN.minLng} ${BASIN.minLat}))`;
+const GDACS_AREA_LIST = 'https://www.gdacs.org/gdacsapi/api/events/geteventlist/eventsbyarea'
+  + `?geometryArea=${encodeURIComponent(BASIN_WKT)}&days=2`;
+
 // Refresh fast while a storm is active so the home banner reads as live, and
 // relax when the basin is clear to stay light on the GDACS API.
 const ACTIVE_TTL_MS = 8 * 60 * 1000;        // serve cached data for 8 min during a storm
@@ -130,18 +137,58 @@ export function startStormMonitor() {
 
 // ── Snapshot builder ──
 
+/**
+ * Tropical cyclones GDACS lists in our basin, from two lists.
+ *
+ * EVENTS4APP alone is not enough. It is a hard cap of the 100 most recently
+ * updated events of every hazard type, and it ignores paging parameters. On
+ * 2026-11-22 it reached back only about 35 hours, because 75 of the 100 rows
+ * were daily wildfire batches, and a cyclone GDACS still marked as current
+ * (AKVAN-26, Bay of Bengal) was already missing from it. On a busy wildfire
+ * day a storm in our basin could drop off between two advisories, and the
+ * tracker would read that as no storm.
+ *
+ * The second list, eventsbyarea, returns the events of the last 2 days that
+ * fall inside our basin. It is small (about 10 rows), has no such cap (a
+ * 30-day window returned 166 rows), and carries the same fields.
+ *
+ * A storm found in either list counts. An all clear needs both lists to have
+ * answered: one list failing must not turn "we could not look everywhere"
+ * into "no storms".
+ */
+async function listCandidates() {
+  const [app, area] = await Promise.allSettled([fetchJson(GDACS_EVENTLIST), fetchJson(GDACS_AREA_LIST)]);
+  const problems = [];
+  const byId = new Map();
+  const take = (name, result, mayBeEmpty) => {
+    if (result.status !== 'fulfilled') { problems.push(`${name}: ${result.reason?.message || result.reason}`); return; }
+    const list = result.value;
+    // EVENTS4APP lists every active event of every hazard type (earthquakes,
+    // floods, droughts), so in practice it is never empty: a body with no
+    // events is a broken response. A small area can honestly be empty.
+    if (!list || !Array.isArray(list.features) || (!mayBeEmpty && list.features.length === 0)) {
+      problems.push(`${name}: empty or malformed`);
+      return;
+    }
+    for (const ev of parseEventList(list)) {
+      const seen = byId.get(ev.eventid);
+      if (!seen || (ev.episodeid ?? -1) > (seen.episodeid ?? -1)) byId.set(ev.eventid, ev);
+    }
+  };
+  take('GDACS event list', app, false);
+  take('GDACS events by area', area, true);
+
+  const candidates = [...byId.values()].filter((e) => inBasin(e.lng, e.lat));
+  if (!candidates.length && problems.length) throw new Error(problems.join('; '));
+  if (problems.length) console.warn('[Storm] one storm list failed, using the other:', problems.join('; '));
+  return candidates;
+}
+
 // Throws whenever the answer would be incomplete. Only two things may come
 // back: "GDACS lists no tropical cyclone in our basin" (emptySnapshot), or
 // every storm in the basin, loaded.
 async function buildSnapshot() {
-  const list = await fetchJson(GDACS_EVENTLIST);
-  // EVENTS4APP lists every active GDACS event of every hazard type
-  // (earthquakes, floods, droughts), so in practice it is never empty. A body
-  // with no events is a broken response, not a calm ocean.
-  if (!list || !Array.isArray(list.features) || list.features.length === 0) {
-    throw new Error('GDACS event list came back empty or malformed');
-  }
-  const candidates = parseEventList(list).filter((e) => inBasin(e.lng, e.lat));
+  const candidates = await listCandidates();
   if (!candidates.length) return emptySnapshot();
 
   const storms = [];
@@ -608,5 +655,7 @@ function centroid(g) {
 async function fetchJson(url) {
   const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+  // GDACS answers 204 with no body when a list has nothing in it.
+  if (res.status === 204) return { type: 'FeatureCollection', features: [] };
   return res.json();
 }

@@ -66,6 +66,23 @@ basin that hits Vietnam (NOAA's hurricane center does NOT cover us).
   events (every hazard type), each with `iscurrent`. We filter to `eventtype === 'TC'`
   and not-`iscurrent:false`. This is what `GDACS_EVENTLIST` points at.
 
+**EVENTS4APP is capped at 100 events (found 2026-11-22).** It returns the 100 most
+recently updated events of every hazard type and ignores paging parameters. On a day
+with 75 wildfire rows it reached back only about 35 hours, and a cyclone GDACS still
+marked as current (AKVAN-26, Bay of Bengal) was missing from it. A storm in our basin
+could drop off the list between two advisories. So `listCandidates()` also asks
+`geteventlist/eventsbyarea?geometryArea=<our basin as WKT>&days=2`, which returns the
+recent events inside the basin (about 10 rows, no cap: a 30-day window returned 166),
+with the same fields. A storm found in either list counts, and an all clear needs both
+lists to have answered. An empty by-area list comes back as HTTP 204 with no body.
+
+Other endpoints, checked from Vietnam on 2026-11-22:
+- `geteventlist/MAP?eventtype=TC` (the documented name is `eventtype`; `eventtypes`
+  gives HTTP 400) returns every current cyclone with its full geometry. It also keeps
+  listing a storm for days after its last advisory.
+- `geteventlist/SEARCH?eventlist=TC` and `LATEST` return closed storms only (16 over
+  the last year), which makes them a source for storm history, not for the live check.
+
 Per-event geometry comes from each event's `url.geometry`
 (`polygons/getgeometry?eventtype=TC&eventid=...&episodeid=...`), which DOES work
 from the server. GDACS geometry quirk: a storm often has only ONE `Point` feature

@@ -3,6 +3,10 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 // The storm monitor keeps its cache in module state, so every test loads a
 // fresh copy and talks to a fake GDACS.
 const LIST_URL = 'https://www.gdacs.org/gdacsapi/api/events/geteventlist/EVENTS4APP';
+// The second list (events of the last 2 days inside our basin). Its URL carries
+// the basin polygon, so the fake matches it by path.
+const AREA_URL = 'AREA';
+const isArea = (url) => String(url).includes('/geteventlist/eventsbyarea?geometryArea=POLYGON') && String(url).endsWith('&days=2');
 const geomUrl = (id) => `https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=${id}&episodeid=5`;
 
 const T0 = Date.parse('2026-11-22T06:00:00Z');
@@ -42,9 +46,11 @@ let storms;
 let quietLogs;
 
 function fakeFetch(url) {
+  if (isArea(url)) url = AREA_URL;
   calls.push(url);
   const hit = gdacs.get(url);
   if (hit instanceof Error) return Promise.reject(hit);
+  if (hit === 204) return Promise.resolve({ ok: true, status: 204, json: async () => { throw new SyntaxError('Unexpected end of JSON input'); } });
   if (typeof hit === 'number') return Promise.resolve({ ok: false, status: hit, json: async () => ({}) });
   if (hit === undefined) return Promise.resolve({ ok: false, status: 404, json: async () => ({}) });
   return Promise.resolve({ ok: true, status: 200, json: async () => hit });
@@ -53,7 +59,7 @@ function fakeFetch(url) {
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(T0);
-  gdacs = new Map();
+  gdacs = new Map([[AREA_URL, list(quake)]]);   // the area list answers, with no cyclone in it
   calls = [];
   vi.stubGlobal('fetch', vi.fn(fakeFetch));
   quietLogs = [vi.spyOn(console, 'error').mockImplementation(() => {}), vi.spyOn(console, 'warn').mockImplementation(() => {})];
@@ -76,7 +82,7 @@ describe('storm snapshot: normal readings', () => {
     expect(s).toMatchObject({ active: false, storm: null, threat: { level: 'none' } });
     expect(s.updatedAt).toBe(new Date(T0).toISOString());
     expect(s.refreshFailedAt).toBeUndefined();
-    expect(calls).toEqual([LIST_URL]);          // no track is fetched for a storm in another ocean
+    expect(calls.sort()).toEqual([AREA_URL, LIST_URL]); // both lists, and no track for a storm in another ocean
   });
 
   it('reports a storm in the basin with its threat to Quy Nhon', async () => {
@@ -95,10 +101,10 @@ describe('storm snapshot: normal readings', () => {
     await storms.getStormSnapshot();
     later(10 * MIN);
     await storms.getStormSnapshot();
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(2);               // the two lists, once
     later(11 * MIN);                             // past the 20-minute calm TTL
     await storms.getStormSnapshot();
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(4);
   });
 });
 
@@ -183,6 +189,77 @@ describe('storm snapshot: a failed fetch must never read as "no storms"', () => 
   });
 });
 
+describe('storm snapshot: the 100-event cap on the main list', () => {
+  // EVENTS4APP returns only the 100 most recently updated events of every
+  // hazard type. On a busy wildfire day a cyclone can fall off it.
+  it('finds a storm that is missing from the capped list but in the by-area list', async () => {
+    gdacs.set(LIST_URL, list(quake, atlantic));
+    gdacs.set(AREA_URL, list(quake, kalmaegi));
+    gdacs.set(geomUrl(1001300), geometry(112.5, 13.5));
+    const s = await storms.getStormSnapshot();
+    expect(s.active).toBe(true);
+    expect(s.storm.name).toBe('KALMAEGI');
+    expect(s.threat.level).toBe('warning');
+  });
+
+  it('loads a storm once when both lists have it', async () => {
+    gdacs.set(LIST_URL, list(quake, kalmaegi));
+    gdacs.set(AREA_URL, list(kalmaegi));
+    gdacs.set(geomUrl(1001300), geometry(112.5, 13.5));
+    const s = await storms.getStormSnapshot();
+    expect(s.storm.name).toBe('KALMAEGI');
+    expect(s.others).toEqual([]);
+    expect(calls.filter((u) => u === geomUrl(1001300))).toHaveLength(1);
+  });
+
+  it('does not call it all clear when the by-area list cannot be read', async () => {
+    for (const broken of [503, new Error('timeout'), {}, { features: 'nope' }]) {
+      vi.resetModules();
+      storms = await import('../server/storm-monitor.js');
+      gdacs.set(LIST_URL, list(quake));
+      gdacs.set(AREA_URL, broken);
+      expect(await storms.getStormSnapshot()).toBeNull();
+    }
+  });
+
+  it('does not call it all clear when only the by-area list answers', async () => {
+    gdacs.set(LIST_URL, 503);
+    gdacs.set(AREA_URL, list(quake));
+    expect(await storms.getStormSnapshot()).toBeNull();
+  });
+
+  it('still reports a storm found in one list while the other list is down', async () => {
+    gdacs.set(LIST_URL, 503);
+    gdacs.set(AREA_URL, list(kalmaegi));
+    gdacs.set(geomUrl(1001300), geometry(112.5, 13.5));
+    expect((await storms.getStormSnapshot()).storm.name).toBe('KALMAEGI');
+
+    vi.resetModules();
+    storms = await import('../server/storm-monitor.js');
+    gdacs.set(LIST_URL, list(quake, kalmaegi));
+    gdacs.set(AREA_URL, 503);
+    expect((await storms.getStormSnapshot()).storm.name).toBe('KALMAEGI');
+  });
+
+  it('accepts an empty by-area list, which GDACS sends as 204 with no body', async () => {
+    gdacs.set(LIST_URL, list(quake));
+    for (const empty of [204, list()]) {
+      vi.resetModules();
+      storms = await import('../server/storm-monitor.js');
+      gdacs.set(AREA_URL, empty);
+      expect(await storms.getStormSnapshot()).toMatchObject({ active: false, threat: { level: 'none' } });
+    }
+  });
+
+  it('asks for our basin and the last 2 days', async () => {
+    gdacs.set(LIST_URL, list(quake));
+    await storms.getStormSnapshot();
+    const url = fetch.mock.calls.map((c) => c[0]).find((u) => u.includes('eventsbyarea'));
+    expect(decodeURIComponent(url)).toBe('https://www.gdacs.org/gdacsapi/api/events/geteventlist/eventsbyarea'
+      + '?geometryArea=POLYGON((99 -5,170 -5,170 45,99 45,99 -5))&days=2');
+  });
+});
+
 describe('storm snapshot: staying light on GDACS', () => {
   it('waits two minutes after a failed refresh before asking again', async () => {
     gdacs.set(LIST_URL, 503);
@@ -190,17 +267,17 @@ describe('storm snapshot: staying light on GDACS', () => {
     await storms.getStormSnapshot();
     later(1 * MIN);
     await storms.getStormSnapshot();
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(2);               // one attempt: the two lists
     later(1.5 * MIN);
     await storms.getStormSnapshot();
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(4);
   });
 
   it('shares one refresh between callers that ask at the same moment', async () => {
     gdacs.set(LIST_URL, list(quake, kalmaegi));
     gdacs.set(geomUrl(1001300), geometry(112.5, 13.5));
     const [a, b, c] = await Promise.all([storms.getStormSnapshot(), storms.getStormSnapshot(), storms.getStormSnapshot()]);
-    expect(calls).toHaveLength(2);               // one list, one track
+    expect(calls).toHaveLength(3);               // two lists, one track
     expect(a).toEqual(b);
     expect(b).toEqual(c);
   });
