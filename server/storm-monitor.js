@@ -216,9 +216,11 @@ async function buildSnapshot() {
   // The most threatening storm is the one whose track gets closest to Quy Nhon.
   storms.sort((a, b) => (a.threat.distanceKm ?? 1e9) - (b.threat.distanceKm ?? 1e9));
   const primary = storms[0];
+  // The page shows the primary storm only. The rest are listed with enough
+  // for the storm history (storm-log.js) to record them too.
   const others = storms.slice(1).map((s) => ({
-    name: s.name, alertlevel: s.alertlevel, category: s.category,
-    distanceKm: s.threat.distanceKm,
+    eventid: s.eventid, name: s.name, alertlevel: s.alertlevel, category: s.category, windKmh: s.windKmh,
+    distanceKm: s.threat.distanceKm, currentDistanceKm: s.threat.currentDistanceKm, level: s.threat.level,
   }));
 
   return {

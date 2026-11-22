@@ -39,6 +39,7 @@
 
 import { scoreSunset, sunsetForecast } from '../public/js/sunset.js';
 import { canBeLargest } from './vessel-class.js';
+import { recordStorms } from './storm-log.js';
 
 const QN_OFFSET_MS = 7 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -304,8 +305,11 @@ export function createDailyLog(db, {
   function sample(t = now()) {
     const day = localDay(t);
 
-    const reading = stormReading(storm(), t);
+    const snapshot = storm();
+    const reading = stormReading(snapshot, t);
     if (reading) {
+      // The same usable reading also feeds the storm history (storm-log.js).
+      recordStorms(db, snapshot, t);
       ensureRow(day);
       const row = getRow(day);
       const merged = mergeStorm(
