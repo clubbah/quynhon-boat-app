@@ -34,12 +34,15 @@ const GDACS_EVENTLIST = 'https://www.gdacs.org/gdacsapi/api/events/geteventlist/
 // Atlantic / East-Pacific systems we never need to fetch geometry for.
 const BASIN = { minLng: 99, maxLng: 170, minLat: -5, maxLat: 45 };
 
-// The same basin as a WKT polygon, for the list of recent events by area (see
-// listCandidates). days=2: a storm with no GDACS update for two days is over.
-const BASIN_WKT = `POLYGON((${BASIN.minLng} ${BASIN.minLat},${BASIN.maxLng} ${BASIN.minLat},`
-  + `${BASIN.maxLng} ${BASIN.maxLat},${BASIN.minLng} ${BASIN.maxLat},${BASIN.minLng} ${BASIN.minLat}))`;
-const GDACS_AREA_LIST = 'https://www.gdacs.org/gdacsapi/api/events/geteventlist/eventsbyarea'
-  + `?geometryArea=${encodeURIComponent(BASIN_WKT)}&days=2`;
+// Every cyclone GDACS currently lists, worldwide (see listCandidates). The
+// parameter is "eventtype", singular: "eventtypes" gives HTTP 400.
+const GDACS_TC_LIST = 'https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtype=TC';
+
+// GDACS keeps a storm listed as current for days after its last advisory (one
+// was still listed 2.9 days later). A storm with no update for this long is
+// treated as over, or a storm that has ended would stay on the page as a
+// warning. The capped list used to drop them after about a day and a half.
+const STORM_OVER_AFTER_MS = 48 * 60 * 60 * 1000;
 
 // Refresh fast while a storm is active so the home banner reads as live, and
 // relax when the basin is clear to stay light on the GDACS API.
@@ -144,44 +147,77 @@ export function startStormMonitor() {
  * updated events of every hazard type, and it ignores paging parameters. On
  * 2026-11-22 it reached back only about 35 hours, because 75 of the 100 rows
  * were daily wildfire batches, and a cyclone GDACS still marked as current
- * (AKVAN-26, Bay of Bengal) was already missing from it. On a busy wildfire
- * day a storm in our basin could drop off between two advisories, and the
- * tracker would read that as no storm.
+ * (AKVAN-26, Bay of Bengal) was already missing from it, seen from Vietnam
+ * and from the production server alike. On a busy wildfire day a storm in
+ * our basin could drop off between two advisories, and the tracker would
+ * read that as no storm.
  *
- * The second list, eventsbyarea, returns the events of the last 2 days that
- * fall inside our basin. It is small (about 10 rows), has no such cap (a
- * 30-day window returned 166 rows), and carries the same fields.
+ * The second list, MAP?eventtype=TC, is every cyclone GDACS currently lists
+ * and nothing else. It answers from the server in about 2 seconds. (A third
+ * candidate, eventsbyarea, took 10 to 37 seconds from the server and was
+ * dropped.)
  *
- * A storm found in either list counts. An all clear needs both lists to have
- * answered: one list failing must not turn "we could not look everywhere"
- * into "no storms".
+ * A storm found in either list counts. An all clear needs more than that,
+ * because the cyclone list can honestly be empty in a quiet season, so an
+ * empty answer cannot be told from a broken one by looking at it alone:
+ *   - both lists answered with a well-formed body, and
+ *   - every cyclone the capped list has is also in the cyclone list. If one
+ *     is missing there, the cyclone list is incomplete and proves nothing.
+ * Otherwise the refresh fails and the last good reading stays up.
  */
-async function listCandidates() {
-  const [app, area] = await Promise.allSettled([fetchJson(GDACS_EVENTLIST), fetchJson(GDACS_AREA_LIST)]);
+async function listCandidates(now = Date.now()) {
+  const [app, tc] = await Promise.allSettled([fetchJson(GDACS_EVENTLIST), fetchJson(GDACS_TC_LIST)]);
   const problems = [];
-  const byId = new Map();
-  const take = (name, result, mayBeEmpty) => {
-    if (result.status !== 'fulfilled') { problems.push(`${name}: ${result.reason?.message || result.reason}`); return; }
+  const read = (name, result, mayBeEmpty) => {
+    if (result.status !== 'fulfilled') { problems.push(`${name}: ${result.reason?.message || result.reason}`); return null; }
     const list = result.value;
     // EVENTS4APP lists every active event of every hazard type (earthquakes,
     // floods, droughts), so in practice it is never empty: a body with no
-    // events is a broken response. A small area can honestly be empty.
+    // events is a broken response.
     if (!list || !Array.isArray(list.features) || (!mayBeEmpty && list.features.length === 0)) {
       problems.push(`${name}: empty or malformed`);
-      return;
+      return null;
     }
-    for (const ev of parseEventList(list)) {
-      const seen = byId.get(ev.eventid);
-      if (!seen || (ev.episodeid ?? -1) > (seen.episodeid ?? -1)) byId.set(ev.eventid, ev);
-    }
+    return parseEventList(list);
   };
-  take('GDACS event list', app, false);
-  take('GDACS events by area', area, true);
+  const fromApp = read('GDACS event list', app, false);
+  const fromTc = read('GDACS cyclone list', tc, true);
 
-  const candidates = [...byId.values()].filter((e) => inBasin(e.lng, e.lat));
+  if (fromApp && fromTc) {
+    const inTc = new Set(fromTc.map((e) => e.eventid));
+    const missing = fromApp.filter((e) => !inTc.has(e.eventid)).map((e) => e.name);
+    if (missing.length) problems.push(`GDACS cyclone list is incomplete, it lacks ${missing.join(', ')}`);
+  }
+
+  const byId = new Map();
+  for (const ev of [...(fromApp || []), ...(fromTc || [])]) {
+    const seen = byId.get(ev.eventid);
+    // Keep the newer episode, and never lose a position the other list had.
+    if (!seen) { byId.set(ev.eventid, ev); continue; }
+    const newer = (ev.episodeid ?? -1) > (seen.episodeid ?? -1) ? ev : seen;
+    const older = newer === ev ? seen : ev;
+    byId.set(ev.eventid, { ...newer, lng: newer.lng ?? older.lng, lat: newer.lat ?? older.lat, lastUpdate: newer.lastUpdate ?? older.lastUpdate });
+  }
+
+  const candidates = [...byId.values()]
+    .filter((e) => inBasin(e.lng, e.lat))
+    .filter((e) => !isOver(e, now));
   if (!candidates.length && problems.length) throw new Error(problems.join('; '));
-  if (problems.length) console.warn('[Storm] one storm list failed, using the other:', problems.join('; '));
+  if (problems.length) console.warn('[Storm] a storm list had a problem, carrying on with what was found:', problems.join('; '));
   return candidates;
+}
+
+// GDACS times are UTC written without a marker ("2026-11-19T18:00:00").
+function gdacsTime(s) {
+  if (typeof s !== 'string' || !s) return NaN;
+  return Date.parse(/(Z|[+-]\d{2}:?\d{2})$/.test(s) ? s : `${s}Z`);
+}
+
+// A storm with no GDACS update for two days is over. One with no usable time
+// is kept: when in doubt, show it.
+function isOver(ev, now) {
+  const at = gdacsTime(ev.lastUpdate);
+  return Number.isFinite(at) && now - at > STORM_OVER_AFTER_MS;
 }
 
 // Throws whenever the answer would be incomplete. Only two things may come
@@ -376,6 +412,10 @@ export function parseEventList(fc) {
     if (f.geometry && f.geometry.type === 'Point' && Array.isArray(f.geometry.coordinates)) {
       [lng, lat] = f.geometry.coordinates;
     }
+    // The cyclone list sends a storm as many features (a point, track lines,
+    // wind polygons). If the point is ever missing, a vertex of its track is
+    // close enough to tell which ocean it is in.
+    const rough = roughPosition(f.geometry);
 
     const rec = byId.get(id) || {
       eventid: id,
@@ -386,9 +426,14 @@ export function parseEventList(fc) {
       geometryUrl: (p.url && p.url.geometry) || buildGeometryUrl(id, p.episodeid),
       affectedCountries: parseCountries(p),
       lng: null, lat: null,
+      roughLng: null, roughLat: null,
+      lastUpdate: null,
     };
 
     if (rec.lng == null && lng != null) { rec.lng = lng; rec.lat = lat; }
+    if (rec.roughLng == null && rough) { rec.roughLng = rough[0]; rec.roughLat = rough[1]; }
+    // The time of the storm's last GDACS update, the latest across its features.
+    if (p.todate && (!rec.lastUpdate || String(p.todate) > String(rec.lastUpdate))) rec.lastUpdate = p.todate;
     // Prefer the most recent episode's geometry link.
     if (p.episodeid != null && p.episodeid >= (rec.episodeid ?? -1)) {
       rec.episodeid = p.episodeid;
@@ -396,7 +441,17 @@ export function parseEventList(fc) {
     }
     byId.set(id, rec);
   }
-  return [...byId.values()];
+  return [...byId.values()].map(({ roughLng, roughLat, ...rec }) => (
+    rec.lng == null && roughLng != null ? { ...rec, lng: roughLng, lat: roughLat } : rec
+  ));
+}
+
+// First [lng, lat] found in a line or polygon geometry, or null.
+function roughPosition(g) {
+  if (!g || g.type === 'Point' || !Array.isArray(g.coordinates)) return null;
+  let c = g.coordinates;
+  while (Array.isArray(c) && Array.isArray(c[0])) c = c[0];
+  return Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1]) ? [c[0], c[1]] : null;
 }
 
 function buildGeometryUrl(eventid, episodeid) {

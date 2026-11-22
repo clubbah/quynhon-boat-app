@@ -69,19 +69,32 @@ basin that hits Vietnam (NOAA's hurricane center does NOT cover us).
 **EVENTS4APP is capped at 100 events (found 2026-11-22).** It returns the 100 most
 recently updated events of every hazard type and ignores paging parameters. On a day
 with 75 wildfire rows it reached back only about 35 hours, and a cyclone GDACS still
-marked as current (AKVAN-26, Bay of Bengal) was missing from it. A storm in our basin
-could drop off the list between two advisories. So `listCandidates()` also asks
-`geteventlist/eventsbyarea?geometryArea=<our basin as WKT>&days=2`, which returns the
-recent events inside the basin (about 10 rows, no cap: a 30-day window returned 166),
-with the same fields. A storm found in either list counts, and an all clear needs both
-lists to have answered. An empty by-area list comes back as HTTP 204 with no body.
+marked as current (AKVAN-26, Bay of Bengal) was missing from it, from Vietnam and from
+the production server alike. A storm in our basin could drop off the list between two
+advisories. So `listCandidates()` also asks `geteventlist/MAP?eventtype=TC`, which is
+every cyclone GDACS currently lists and nothing else. The parameter is `eventtype`,
+singular: `eventtypes` gives HTTP 400, which is probably why an earlier note here said
+MAP did not work from the server. It answers from the server in about 2 seconds.
 
-Other endpoints, checked from Vietnam on 2026-11-22:
-- `geteventlist/MAP?eventtype=TC` (the documented name is `eventtype`; `eventtypes`
-  gives HTTP 400) returns every current cyclone with its full geometry. It also keeps
-  listing a storm for days after its last advisory.
-- `geteventlist/SEARCH?eventlist=TC` and `LATEST` return closed storms only (16 over
-  the last year), which makes them a source for storm history, not for the live check.
+Rules built on the two lists:
+- A storm found in either list counts.
+- The cyclone list can honestly be empty, so an all clear needs both lists to have
+  answered with a well-formed body, and every cyclone in EVENTS4APP to be in the
+  cyclone list too. Otherwise the refresh fails and the last reading stays up.
+- GDACS keeps a storm listed for days after its last advisory (AKVAN-26 was still
+  `iscurrent` 2.9 days later). A storm with no update for 48 hours is treated as over.
+- The cyclone list sends each storm as many features. From Vietnam it had a Point,
+  track lines and wind polygons per storm (86 features for two storms); the server
+  got 33 features for the same two. The position is taken from the Point, or from a
+  track vertex when there is no Point.
+
+Other endpoints, checked on 2026-11-22:
+- `geteventlist/eventsbyarea?geometryArea=<WKT>&days=N` returns recent events inside
+  an area, with no cap. It took 2 seconds from Vietnam but 10 to 37 seconds from the
+  server, so it is not used.
+- `geteventlist/SEARCH?eventlist=TC` and `LATEST` return closed storms only, which
+  makes them the source for storm history (see `scripts/backfill-storms.js`), not for
+  the live check. An empty result comes back as HTTP 204 with no body.
 
 Per-event geometry comes from each event's `url.geometry`
 (`polygons/getgeometry?eventtype=TC&eventid=...&episodeid=...`), which DOES work
