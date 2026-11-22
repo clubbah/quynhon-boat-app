@@ -121,9 +121,19 @@ describe('trackNearestKm', () => {
 describe('GDACS archive rows', () => {
   it('builds a row from the list entry and the track', () => {
     expect(archiveStormRow(listEntry(), kalmaegiTrack)).toEqual({
-      eventid: 1001233, name: 'KALMAEGI', first_at: '2025-11-01T06:00:00', last_at: '2025-11-06T12:00:00',
+      eventid: 1001233, name: 'KALMAEGI', first_at: '2025-11-01T06:00:00Z', last_at: '2025-11-06T12:00:00Z',
       nearest_km: 21, peak_wind_kmh: 213, alertlevel: 'Red',
     });
+  });
+
+  it('marks the GDACS times as UTC, so a server in another time zone reads the right day', () => {
+    const r = archiveStormRow(listEntry({ fromdate: '2025-11-01T01:00:00', todate: '2025-11-06T23:00:00' }), kalmaegiTrack);
+    expect(r.first_at).toBe('2025-11-01T01:00:00Z');
+    expect(new Date(r.first_at).toISOString()).toBe('2025-11-01T01:00:00.000Z');   // the same instant in any time zone
+    expect(new Date(r.last_at).toISOString()).toBe('2025-11-06T23:00:00.000Z');
+    // Already marked times are left alone, and a missing one stays missing.
+    expect(archiveStormRow(listEntry({ fromdate: '2025-11-01T06:00:00Z', todate: null }), kalmaegiTrack))
+      .toMatchObject({ first_at: '2025-11-01T06:00:00Z', last_at: null });
   });
 
   it('skips an entry that is not a cyclone or has no track', () => {
@@ -147,7 +157,7 @@ describe('GDACS archive rows', () => {
     recordStorms(db, live, T0);
     expect(storeArchiveStorm(db, archiveStormRow(listEntry(), kalmaegiTrack), T0 + MIN)).toBe('merged');
     expect(row(1001233)).toMatchObject({
-      first_at: '2025-11-01T06:00:00', last_at: '2025-11-06T12:00:00',   // the storm's own dates from GDACS
+      first_at: '2025-11-01T06:00:00Z', last_at: '2025-11-06T12:00:00Z', // the storm's own dates from GDACS
       nearest_km: 21, nearest_at: null,                                   // the archive track came nearer
       peak_wind_kmh: 213, alertlevel: 'Red',
       max_level: 'warning', readings: 1, source: 'live, gdacs archive',   // what the site showed is kept
@@ -162,10 +172,14 @@ describe('GDACS archive rows', () => {
   it('only fetches tracks for storms that may have come near', () => {
     expect(mightComeNear(listEntry())).toBe(true);
     const far = (coords, over) => ({ ...listEntry({ country: 'Japan', ...over }), geometry: { type: 'Point', coordinates: coords } });
-    expect(mightComeNear(far([128.3, 26.3]))).toBe(true);                       // ended off Okinawa, about 2,400 km away
+    expect(mightComeNear(far([128.3, 26.3]))).toBe(true);                       // ended off Okinawa
+    expect(mightComeNear(far([152, 42]))).toBe(true);                           // passed by and curved away east of Japan
+    expect(mightComeNear(far([92, 14]))).toBe(true);                            // crossed Indochina into the Bay of Bengal
     expect(mightComeNear(far([-60, 20]))).toBe(false);                          // an Atlantic hurricane
-    expect(mightComeNear(far([150, 40], { country: 'Japan, Viet Nam' }))).toBe(true);
-    expect(mightComeNear(far([150, 40], { affectedcountries: [{ iso2: 'VN' }] }))).toBe(true);
+    expect(mightComeNear(far([-110, 21]))).toBe(false);                         // an eastern Pacific hurricane
+    expect(mightComeNear(far([60, -15]))).toBe(false);                          // a south-west Indian Ocean cyclone
+    expect(mightComeNear(far([-60, 20], { country: 'Japan, Viet Nam' }))).toBe(true);
+    expect(mightComeNear(far([-60, 20], { affectedcountries: [{ iso2: 'VN' }] }))).toBe(true);
     expect(mightComeNear(far([109, 13], { eventtype: 'EQ' }))).toBe(false);
   });
 });

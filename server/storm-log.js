@@ -143,8 +143,11 @@ export function archiveListUrl(from, to, page = 1) {
 
 /**
  * Whether an archive entry is worth fetching the track for. The list gives
- * only where the storm ended, so this is generous: it ended within 2,500 km
- * of Quy Nhon, or GDACS lists Vietnam among the countries it affected.
+ * only where the storm ended, and a storm can pass Quy Nhon and then curve
+ * away to Japan or cross into the Bay of Bengal. So this keeps every storm
+ * that ended anywhere in the western Pacific or east of India (85 E to the
+ * date line, 10 S to 55 N), and any storm GDACS says affected Vietnam. It
+ * only leaves out the other oceans.
  */
 export function mightComeNear(feature) {
   const p = (feature && feature.properties) || {};
@@ -152,7 +155,15 @@ export function mightComeNear(feature) {
   if (/viet\s?nam/i.test(String(p.country || ''))) return true;
   if ((p.affectedcountries || []).some((c) => c && (c.iso2 === 'VN' || c.iso3 === 'VNM'))) return true;
   const c = feature.geometry && feature.geometry.type === 'Point' ? feature.geometry.coordinates : null;
-  return isPoint(c) && haversine(QUY_NHON.lat, QUY_NHON.lng, c[1], c[0]) <= 2500;
+  return isPoint(c) && c[0] >= 85 && c[0] <= 180 && c[1] >= -10 && c[1] <= 55;
+}
+
+// GDACS writes its times as "2025-11-01T06:00:00": UTC with no marker. Stored
+// like that, a page on a server in another time zone would read it as local
+// time and could show the wrong day. Store it marked as UTC.
+function utc(s) {
+  if (typeof s !== 'string' || !s) return null;
+  return /(Z|[+-]\d{2}:?\d{2})$/.test(s) ? s : `${s}Z`;
 }
 
 /**
@@ -169,8 +180,8 @@ export function archiveStormRow(feature, geom) {
     eventid: p.eventid,
     // GDACS names look like "KALMAEGI-25": the suffix is the season.
     name: String(p.eventname || p.name || '').replace(/-\d{2}$/, '').trim() || null,
-    first_at: p.fromdate || null,
-    last_at: p.todate || null,
+    first_at: utc(p.fromdate),
+    last_at: utc(p.todate),
     nearest_km: nearest,
     peak_wind_kmh: int(wind),
     alertlevel: ALERT_RANK[p.alertlevel] ? p.alertlevel : null,
