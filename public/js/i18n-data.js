@@ -810,7 +810,7 @@ Object.assign(translations.ko, {
   storm_banner_updated_hr: '{n}시간 전 업데이트',
   storm_banner_live: '실시간',
   storm_banner_cta: '추적기 열기',
-  storm_unknown_title: '지금은 태풍 정보를 확인할 수 없습니다',
+  storm_unknown_title: '태풍 정보를 확인할 수 없습니다',
   storm_unknown_desc: '태풍 데이터가 {when} 이후 갱신되지 않았습니다({ago}). 당시 마지막 확인 결과: {last}. 현재 경보는 공식 예보를 확인하세요.',
   storm_unknown_none: '현재 태풍 데이터를 불러올 수 없습니다. 현재 경보는 공식 예보를 확인하세요.',
   storm_checked_ago: '마지막 확인 {when} ({ago})',
