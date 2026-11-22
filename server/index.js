@@ -274,7 +274,9 @@ app.get('/api/weather', async (req, res) => {
 app.get('/api/storms', async (req, res) => {
   const demo = req.query.demo;
   if (demo) {
-    const sample = buildDemoSnapshot(String(demo));
+    // demo=unavailable answers the way the route does when there is no reading.
+    if (demo === 'unavailable') return res.status(503).json({ error: 'Storm data unavailable', demo: true });
+    const sample = buildDemoSnapshot(String(demo), { ageMin: parseInt(req.query.age, 10) });
     if (sample) return res.json(sample);
     return res.status(400).json({ error: 'Unknown demo level' });
   }

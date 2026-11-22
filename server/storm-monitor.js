@@ -217,7 +217,21 @@ const DEMO_STORMS = {
   },
 };
 
-export function buildDemoSnapshot(level) {
+// `ageMin` makes the demo reading that many minutes old and marks it as one
+// the tracker could not refresh, to preview how the pages treat an old
+// reading (/storms?storm=warning&age=240). 'clear' is a demo all clear, which
+// only makes sense together with an age.
+export function buildDemoSnapshot(level, { ageMin = 0, now = Date.now() } = {}) {
+  const age = Number.isFinite(ageMin) && ageMin > 0 ? Math.min(ageMin, 30 * 24 * 60) : 0;
+  const stamp = age
+    ? { updatedAt: new Date(now - age * 60000).toISOString(), refreshFailedAt: new Date(now).toISOString() }
+    : { updatedAt: new Date(now).toISOString() };
+  if (level === 'clear') return { ...emptySnapshot(), demo: true, ...stamp };
+  const snapshot = demoStorm(level);
+  return snapshot && { ...snapshot, ...stamp };
+}
+
+function demoStorm(level) {
   const d = DEMO_STORMS[level];
   if (!d) return null;
   const geom = synthGeometry(d.currentDistanceKm, d.currentBearing, d.closestKm);

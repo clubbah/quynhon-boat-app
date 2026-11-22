@@ -29,6 +29,7 @@ import {
 } from '../public/js/i18n-data.js';
 import { sunsetForecast, SUNSET_ICONS } from '../public/js/sunset.js';
 import { trendsSections } from '../public/js/trends-view.js';
+import { stormStatusView, bannerFreshness, stormLevel } from '../public/js/storm-state.js';
 import { PAGES, LANGS, pathFor, urlFor, localizeLinks } from './routes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -216,6 +217,13 @@ function fmtTime(date, lang) {
   return new Date(date).toLocaleTimeString(LOCALES[lang], { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ });
 }
 
+// Date and time of an older reading, e.g. "22 Nov, 14:36" (Quy Nhon time).
+function fmtWhen(date, lang) {
+  return new Date(date).toLocaleString(LOCALES[lang], {
+    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ,
+  });
+}
+
 function fmtDateLong(date, lang) {
   return new Date(date).toLocaleDateString(LOCALES[lang], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: TZ });
 }
@@ -344,10 +352,6 @@ function stormCompass(lang, bearing) {
 
 const stormEta = (h) => (h < 48 ? `${h}h` : `${Math.round(h / 24)}d`);
 
-function stormLevel(s) {
-  return s && s.active ? (s.threat?.level || 'monitor') : 'none';
-}
-
 function fillStormBanner(html, lang, storm, now) {
   const level = stormLevel(storm);
   if (!['warning', 'watch', 'monitor'].includes(level)) return html;
@@ -365,43 +369,42 @@ function fillStormBanner(html, lang, storm, now) {
   let detail = '';
   if (level === 'monitor') detail = t('storm_banner_monitor_note');
   else if (th.etaHours != null) detail = t('storm_banner_eta').replace('{eta}', stormEta(th.etaHours));
-  let fresh = '';
-  if (storm.updatedAt) {
-    const min = Math.floor(Math.max(0, (now - new Date(storm.updatedAt)) / 60000));
-    fresh = min < 1 ? t('storm_banner_updated_now')
-      : min < 60 ? t('storm_banner_updated').replace('{n}', min)
-        : t('storm_banner_updated_hr').replace('{n}', Math.floor(min / 60));
-  }
+  // An old reading loses its "Live" label, and past 3 hours the line says
+  // the tracker cannot check (see storm-state.js).
+  const fresh = bannerFreshness(storm, { t, now: new Date(now).getTime(), fmtWhen: (ms) => fmtWhen(ms, lang) });
 
   html = setInner(html, 'storm-banner-icon', level === 'monitor' ? '🌀' : '⚠️');
   html = setInner(html, 'storm-banner-label', escapeHtml(t(label)));
   html = setInner(html, 'storm-banner-headline', escapeHtml(headline));
   html = setInner(html, 'storm-banner-live-text', escapeHtml(t('storm_banner_live')));
-  html = setInner(html, 'storm-banner-fresh', escapeHtml(fresh));
-  html = setInner(html, 'storm-banner-detail', escapeHtml(detail));
+  html = setInner(html, 'storm-banner-fresh', escapeHtml(fresh.text));
+  html = setInner(html, 'storm-banner-detail', escapeHtml(fresh.stale ? '' : detail));
   html = setInner(html, 'storm-banner-cta', escapeHtml(t('storm_banner_cta')));
-  const cls = ['storm-banner', level === 'watch' ? 'watch' : '', level === 'monitor' ? 'monitor' : '', 'show'].filter(Boolean).join(' ');
+  const cls = ['storm-banner', level === 'watch' ? 'watch' : '', level === 'monitor' ? 'monitor' : '',
+    fresh.live ? '' : 'not-live', 'show'].filter(Boolean).join(' ');
   return editOpenTag(html, 'storm-banner', (tag) => setAttr(setAttr(tag, 'class', cls), 'aria-hidden', 'false'));
 }
 
-function fillStormPage(html, lang, storm, weather) {
+function fillStormPage(html, lang, storm, weather, now = new Date()) {
   const t = (k) => translate(lang, k);
+  // With no reading at all (just after a restart) the template keeps its
+  // "Checking for storms" line; the page script settles it once it has asked.
   if (storm) {
-    const level = stormLevel(storm);
-    const name = storm.storm?.name || '';
-    const STATUS = {
-      warning: ['⚠️', 'storm_warning_title', 'storm_warning_desc'],
-      watch: ['⚠️', 'storm_watch_title', 'storm_watch_desc'],
-      monitor: ['🌀', 'storm_region_title', 'storm_region_desc'],
-      none: ['✅', 'storm_clear_title', 'storm_clear_desc'],
-    };
-    const [icon, titleKey, descKey] = STATUS[level] || STATUS.none;
-    html = setClass(html, 'storm-status', 'storm-status ' + level);
-    html = setInner(html, 'storm-status-icon', icon);
-    html = setInner(html, 'storm-status-title', escapeHtml(t(titleKey).replace('{name}', name)));
-    html = setInner(html, 'storm-status-desc', escapeHtml(t(descKey).replace('{name}', name)));
+    // storm-state.js decides what may be claimed from a reading of this age:
+    // an old one is dated, and past 3 hours the page says it cannot check.
+    const view = stormStatusView(storm, {
+      t, now: now.getTime(), fmtClock: (ms) => fmtTime(ms, lang), fmtWhen: (ms) => fmtWhen(ms, lang),
+    });
+    html = setClass(html, 'storm-status', 'storm-status ' + view.cls);
+    html = setInner(html, 'storm-status-icon', view.icon);
+    html = setInner(html, 'storm-status-title', escapeHtml(view.title));
+    html = setInner(html, 'storm-status-desc', escapeHtml(view.desc));
+    html = setInner(html, 'storm-status-age', escapeHtml(view.age));
+    html = setInner(html, 'storm-leg-now', escapeHtml(view.nowLabel));
+    html = setInner(html, 'storm-updated', escapeHtml(view.updated));
+    if (!view.live) html = editOpenTag(html, 'storm-live', (tag) => setAttr(tag, 'hidden', ''));
 
-    if (storm.active && storm.storm) {
+    if (view.showMeta) {
       const st = storm.storm;
       const th = storm.threat || {};
       const km = (n) => (n == null ? t('no_data') : `${n} km`);
@@ -413,9 +416,6 @@ function fillStormPage(html, lang, storm, weather) {
       html = setInner(html, 'sm-closest', escapeHtml(km(th.distanceKm)));
       html = setInner(html, 'sm-eta', escapeHtml(th.etaHours == null ? t('no_data') : stormEta(th.etaHours)));
       html = setInner(html, 'sm-alert', escapeHtml(alertKey ? t(alertKey) : (st.alertlevel || t('no_data'))));
-    }
-    if (storm.updatedAt) {
-      html = setInner(html, 'storm-updated', escapeHtml(`${t('storm_updated')} ${fmtTime(storm.updatedAt, lang)}`));
     }
   }
 
@@ -483,7 +483,7 @@ export function renderPage(page, lang, data = {}, { now = new Date(), template }
     // The storm banner is simply hidden without data, so it does not count here.
     complete = !!(data.weather?.weather?.current && data.stats);
   } else if (page === 'storms') {
-    html = fillStormPage(html, lang, data.storm, data.weather);
+    html = fillStormPage(html, lang, data.storm, data.weather, now);
     complete = !!(data.storm && data.weather?.weather?.current);
   } else if (page === 'trends') {
     html = fillTrends(html, lang, data.trends, now);

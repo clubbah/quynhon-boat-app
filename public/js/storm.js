@@ -1,4 +1,5 @@
-import { t, getLocale, bindLangSwitcher } from './i18n.js?v=35';
+import { t, getLocale, bindLangSwitcher } from './i18n.js?v=36';
+import { stormStatusView } from './storm-state.js?v=1';
 
 // Storm tracker page. Its own MapLibre instance, separate from the home map:
 // a light, low-detail basemap framed at regional scale so an approaching storm
@@ -9,15 +10,23 @@ const STORM_STYLE = `https://api.maptiler.com/maps/dataviz/style.json?key=${MAPT
 const QUY_NHON = [109.22, 13.77]; // [lng, lat]
 const BASIN_VIEW = { center: [118, 15], zoom: 4.2 }; // South China Sea + W. Pacific
 
-// Preview a synthetic storm with no live system: /storms?storm=warning|watch|monitor.
+// Preview without a live storm: /storms?storm=warning|watch|monitor|clear shows
+// a synthetic reading, &age=240 makes it that many minutes old (an old reading
+// the tracker could not refresh), and ?storm=unavailable shows the page with
+// no reading at all.
 const STORM_DEMO_LEVEL = (() => {
   const v = new URLSearchParams(location.search).get('storm');
-  return ['warning', 'watch', 'monitor'].includes(v) ? v : null;
+  return ['warning', 'watch', 'monitor', 'clear', 'unavailable'].includes(v) ? v : null;
+})();
+const STORM_DEMO_AGE = (() => {
+  const n = parseInt(new URLSearchParams(location.search).get('age'), 10);
+  return STORM_DEMO_LEVEL && n > 0 ? n : 0;
 })();
 
 let map;
 let mapReady = false;
 let lastSnapshot = null;
+let hasAnswer = false; // true once the server has answered, with a reading or without one
 let qnMarker = null;
 let stormMarker = null;
 
@@ -37,6 +46,9 @@ setInterval(updateDateline, 60 * 60 * 1000);
 initStormMap();
 fetchStorms();
 setInterval(fetchStorms, 5 * 60 * 1000);
+// A reading gets older between fetches, and keeps getting older when they
+// fail. Re-check its age every minute so the page stops calling it current.
+setInterval(() => { if (hasAnswer) renderReading(lastSnapshot); }, 60 * 1000);
 fetchLocal();
 
 // ── Dateline (mirrors app.js) ──
@@ -174,7 +186,7 @@ function fitToStorm(storm) {
 }
 
 function renderMap(s) {
-  if (!mapReady) return;
+  if (!mapReady || !s) return;
   ensureQnMarker();
   if (s.active && s.storm) {
     map.getSource('storm-cone').setData(s.storm.cone || emptyFC());
@@ -267,57 +279,69 @@ function updateRadarLabel() {
 // ── Data ──
 async function fetchStorms() {
   try {
-    const url = STORM_DEMO_LEVEL ? `/api/storms?demo=${STORM_DEMO_LEVEL}` : '/api/storms';
+    const url = STORM_DEMO_LEVEL
+      ? `/api/storms?demo=${STORM_DEMO_LEVEL}${STORM_DEMO_AGE ? `&age=${STORM_DEMO_AGE}` : ''}`
+      : '/api/storms';
     const res = await fetch(url);
-    // 503 means the server could not check. That is not "no storms": leave
-    // the page as it is rather than render the error body as an all clear.
+    if (res.status === 503) {
+      // The server has no reading to give. That is not "no storms". Keep the
+      // last reading this page got, if any: its age decides what is shown.
+      // With none, say plainly that the tracker cannot check.
+      hasAnswer = true;
+      renderReading(lastSnapshot);
+      return;
+    }
     if (!res.ok) throw new Error(`storm data unavailable (HTTP ${res.status})`);
     const data = await res.json();
     render(data);
   } catch (err) {
+    // A network error on the visitor's side. Leave the page as it is.
     console.error('[Storm] fetch failed:', err);
   }
 }
 
 function render(s) {
   lastSnapshot = s;
-  renderStatus(s);
-  renderMeta(s);
+  hasAnswer = true;
+  renderReading(s);
   renderMap(s);
-  renderUpdated(s);
 }
 
-function renderStatus(s) {
-  const box = document.getElementById('storm-status');
-  const iconEl = document.getElementById('storm-status-icon');
-  const titleEl = document.getElementById('storm-status-title');
-  const descEl = document.getElementById('storm-status-desc');
-  const level = (s && s.active) ? (s.threat?.level || 'monitor') : 'none';
-  const name = s && s.storm ? s.storm.name : '';
-
-  box.className = 'storm-status ' + level;
-  if (level === 'warning') {
-    iconEl.textContent = '⚠️';
-    titleEl.textContent = t('storm_warning_title').replace('{name}', name);
-    descEl.textContent = t('storm_warning_desc').replace('{name}', name);
-  } else if (level === 'watch') {
-    iconEl.textContent = '⚠️';
-    titleEl.textContent = t('storm_watch_title').replace('{name}', name);
-    descEl.textContent = t('storm_watch_desc').replace('{name}', name);
-  } else if (level === 'monitor') {
-    iconEl.textContent = '🌀';
-    titleEl.textContent = t('storm_region_title').replace('{name}', name);
-    descEl.textContent = t('storm_region_desc').replace('{name}', name);
-  } else {
-    iconEl.textContent = '✅';
-    titleEl.textContent = t('storm_clear_title');
-    descEl.textContent = t('storm_clear_desc');
-  }
+// Status box, storm facts and the "updated" line, from one shared set of
+// rules (storm-state.js) that the server render uses too.
+function renderReading(s) {
+  const view = stormStatusView(s, { t, now: Date.now(), fmtClock, fmtWhen });
+  renderStatus(view);
+  renderMeta(s, view);
+  setText('storm-updated', view.updated);
 }
 
-function renderMeta(s) {
+function fmtClock(ms) {
+  const d = new Date(ms);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function fmtWhen(ms) {
+  const opts = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false };
+  try { return new Date(ms).toLocaleString(getLocale(), opts); } catch (e) { return new Date(ms).toLocaleString(undefined, opts); }
+}
+
+function renderStatus(view) {
+  document.getElementById('storm-status').className = 'storm-status ' + view.cls;
+  setText('storm-status-icon', view.icon);
+  setText('storm-status-title', view.title);
+  setText('storm-status-desc', view.desc);
+  setText('storm-status-age', view.age);
+  setText('storm-leg-now', view.nowLabel);
+  const live = document.getElementById('storm-live');
+  if (live) live.hidden = !view.live;
+}
+
+function renderMeta(s, view) {
   const meta = document.getElementById('storm-meta');
-  if (!s || !s.active || !s.storm) { meta.hidden = true; return; }
+  // Distance and ETA from an old reading are not "now": hidden once the page
+  // can no longer vouch for it.
+  if (!view.showMeta) { meta.hidden = true; return; }
   meta.hidden = false;
   const st = s.storm;
   const th = s.threat || {};
@@ -327,15 +351,6 @@ function renderMeta(s) {
   setText('sm-closest', kmText(th.distanceKm));
   setText('sm-eta', etaText(th.etaHours));
   setText('sm-alert', alertLabel(st.alertlevel));
-}
-
-function renderUpdated(s) {
-  const el = document.getElementById('storm-updated');
-  if (!el || !s || !s.updatedAt) { if (el) el.textContent = ''; return; }
-  const d = new Date(s.updatedAt);
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  el.textContent = `${t('storm_updated')} ${hh}:${mm}`;
 }
 
 // ── Local conditions (Open-Meteo, same endpoint the home page uses) ──

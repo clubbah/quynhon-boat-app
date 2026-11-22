@@ -928,6 +928,9 @@ h1.section-label { margin-top: 0; line-height: inherit; }
 .storm-status.monitor { border-left-color: var(--ink-4); }
 .storm-status.watch { border-left-color: var(--fishing); background: #fdf6e8; }
 .storm-status.warning { border-left-color: var(--tanker); background: #fdecec; }
+/* The tracker cannot vouch for its reading (too old, or none). Neutral on
+   purpose: this is neither an all clear nor a warning. */
+.storm-status.unknown { border-left-color: var(--ink-4); background: #f5f4f1; }
 .storm-status-icon { font-size: 30px; line-height: 1; flex-shrink: 0; }
 .storm-status-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .storm-status-title {
@@ -936,6 +939,9 @@ h1.section-label { margin-top: 0; line-height: inherit; }
 }
 .storm-status.warning .storm-status-title { color: var(--tanker); }
 .storm-status-desc { font-size: var(--text-base); color: var(--ink-3); line-height: 1.45; }
+/* When the reading is over an hour old, its date and age sit with the status. */
+.storm-status-age { font-size: var(--text-sm); color: var(--ink-3); font-weight: 600; }
+.storm-status-age:empty { display: none; }
 
 /* Storm facts grid */
 .storm-meta {
@@ -1007,6 +1013,10 @@ h1.section-label { margin-top: 0; line-height: inherit; }
 .storm-banner.monitor .storm-banner-live { color: #2c6e8f; }
 .storm-banner-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; animation: stormPulse 1.6s var(--ease-out) infinite; }
 .storm-banner-fresh, .storm-banner-detail { white-space: nowrap; }
+/* A reading over an hour old is no longer "Live". */
+.storm-banner.not-live .storm-banner-live { display: none; }
+.storm-banner.not-live .storm-banner-fresh::before { content: none; }
+.storm-banner.not-live .storm-banner-fresh { white-space: normal; }
 .storm-banner-cta { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--tanker); white-space: nowrap; flex-shrink: 0; }
 .storm-banner.watch .storm-banner-cta { color: #b45309; }
 .storm-banner.monitor .storm-banner-cta { color: #2c6e8f; }
