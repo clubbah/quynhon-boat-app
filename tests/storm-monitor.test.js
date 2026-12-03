@@ -622,6 +622,7 @@ describe('what /api/storms answers: at once, from the cached snapshot', () => {
     later(2 * MIN);
     storms.stormSnapshotNow();
     expect(calls).toHaveLength(6);
+    await settle();                               // let that last attempt finish before the test ends
   });
 
   it('never throws or rejects, even when GDACS fails outright', async () => {
