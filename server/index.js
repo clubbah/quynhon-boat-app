@@ -18,7 +18,7 @@ import { isFishingGear, isRestricted, withClass } from './vessel-class.js';
 import { createVisitTracker } from './visits.js';
 import { fetchWeather, peekWeather, startWeatherRefresh } from './weather.js';
 import { computePortStats, getPortPulse } from './port-data.js';
-import { createPageRenderer, VIEWS_DIR } from './render.js';
+import { createPageRenderer, VIEWS_DIR, PREVIEW_PATH } from './render.js';
 import { resolvePath, PAGES } from './routes.js';
 import { buildSitemap } from './sitemap.js';
 import { startDailyLog } from './daily-log.js';
@@ -75,10 +75,18 @@ const pages = createPageRenderer({
   trends: () => getPortTrends(db, gearMmsis()),
   weather: peekWeather,
   storm: peekStormSnapshot,
+  fleet: () => publicVessels(),
 });
 
 app.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  // The redesigned home page, on hidden test addresses until it goes live.
+  const preview = req.path.match(new RegExp(`^/(?:(vi|ko|zh|ja)/)?${PREVIEW_PATH}$`));
+  if (preview) {
+    res.set('Cache-Control', 'no-cache');
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+    return res.type('html').send(pages.get(PREVIEW_PATH, preview[1] || 'en'));
+  }
   const route = resolvePath(req.path);
   if (!route) return next();
   if (route.redirect) {

@@ -1,6 +1,6 @@
 import { initMap, updateVesselMarker, showTrack, clearTrack, setSelectedMmsi, getSelectedMmsi, filterMarkersByType, setMapClickHandler, flyToVessel, recenterMap, highlightVessel, clearHighlight } from './map.js?v=2';
-import { showPanel, hidePanel, initPanel } from './vessel-card.js?v=8';
-import { t, getLocale, localPath, bindLangSwitcher, tType, tStatus } from './i18n.js?v=36';
+import { showPanel, hidePanel, initPanel } from './vessel-card.js?v=9';
+import { t, getLocale, localPath, bindLangSwitcher, tType, tStatus } from './i18n.js?v=37';
 import { bannerFreshness } from './storm-state.js?v=1';
 import { sunsetForecast, SUNSET_ICONS } from './sunset.js?v=2';
 import { flagSrc, getCountryName } from './vessel-icons.js?v=2';

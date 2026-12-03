@@ -1,4 +1,4 @@
-import { t, getLocale, bindLangSwitcher } from './i18n.js?v=36';
+import { t, getLocale, bindLangSwitcher } from './i18n.js?v=37';
 import { stormStatusView } from './storm-state.js?v=1';
 
 // Storm tracker page. Its own MapLibre instance, separate from the home map:

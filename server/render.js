@@ -29,7 +29,8 @@ import {
 } from '../public/js/i18n-data.js';
 import { sunsetForecast, SUNSET_ICONS } from '../public/js/sunset.js';
 import { trendsSections } from '../public/js/trends-view.js';
-import { stormStatusView, bannerFreshness, stormLevel } from '../public/js/storm-state.js';
+import { stormStatusView, bannerFreshness, stormLevel, stormFreshness } from '../public/js/storm-state.js';
+import * as hv from '../public/js/home-view.js';
 import { PAGES, LANGS, pathFor, urlFor, localizeLinks } from './routes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -111,7 +112,8 @@ function unhide(html, id) {
 /**
  * Fill every data-i18n element and data-i18n-* attribute with the page
  * language. data-i18n is escaped text; data-i18n-html is trusted dictionary
- * HTML. Attributes: data-i18n-title, data-i18n-placeholder, data-i18n-aria.
+ * HTML. Attributes: data-i18n-title, data-i18n-placeholder, data-i18n-aria,
+ * data-i18n-alt.
  */
 export function applyI18n(html, lang) {
   const re = /<([a-zA-Z][\w-]*)\b[^>]*?\sdata-i18n(-html)?="(\w+)"[^>]*>/g;
@@ -129,8 +131,8 @@ export function applyI18n(html, lang) {
   }
   out += html.slice(pos);
 
-  const ATTRS = { title: 'title', placeholder: 'placeholder', aria: 'aria-label' };
-  return out.replace(/<[a-zA-Z][^>]*\sdata-i18n-(?:title|placeholder|aria)="[^"]*"[^>]*>/g, (tag) => {
+  const ATTRS = { title: 'title', placeholder: 'placeholder', aria: 'aria-label', alt: 'alt' };
+  return out.replace(/<[a-zA-Z][^>]*\sdata-i18n-(?:title|placeholder|aria|alt)="[^"]*"[^>]*>/g, (tag) => {
     let result = tag;
     for (const [suffix, attr] of Object.entries(ATTRS)) {
       const km = new RegExp(`\\sdata-i18n-${suffix}="(\\w+)"`).exec(tag);
@@ -453,6 +455,111 @@ function spotI18nScript(lang) {
   return `<script>window.SPOT_I18N = ${json};</script>`;
 }
 
+// ── Redesigned home page (server/views/home.html) ──
+// Shown only at the hidden test addresses /next-home, /vi/next-home and so on
+// until it replaces the home page: noindex, no analytics, no canonical, and
+// the language links stay on the test addresses.
+
+export const PREVIEW_PATH = 'next-home';
+export const previewPath = (lang) => (lang === 'en' ? '/' : `/${lang}/`) + PREVIEW_PATH;
+
+function previewHead(lang) {
+  const t = (k) => escapeHtml(translate(lang, k));
+  return [
+    '<meta name="robots" content="noindex, nofollow">',
+    `<title>${t('meta_home_title')}</title>`,
+    `<meta name="description" content="${t('meta_home_desc')}">`,
+  ].map((l) => '  ' + l).join('\n');
+}
+
+function previewLangs(lang) {
+  return LANGUAGES.map((l) => `<a href="${previewPath(l.code)}" hreflang="${l.code}" lang="${l.code}" data-lang="${l.code}" title="${escapeHtml(l.label)}"`
+    + `${l.code === lang ? ' aria-current="page"' : ''}>${l.code.toUpperCase()}</a>`).join('');
+}
+
+const styleAttr = (html, id, css) => editOpenTag(html, id, (tag) => setAttr(tag, 'style', css));
+
+function fillHomeNext(html, lang, data, now) {
+  const tr = { lang, locale: LOCALES[lang], t: (k) => translate(lang, k), tType: (l) => typeFor(lang, l) };
+  const { stats, weather, pulse, archive, storm, fleet } = data;
+  const nowMs = new Date(now).getTime();
+
+  // "Live" only when the receiver was heard in the last 5 minutes.
+  let newest = null;
+  for (const v of Array.isArray(fleet) ? fleet : []) if (v.updated_at && (!newest || v.updated_at > newest)) newest = v.updated_at;
+  const live = hv.liveLine(newest, tr, nowMs);
+  html = setInner(html, 'liveLine', escapeHtml(live.text));
+  if (live.stale) html = setClass(html, 'live', 'live stale');
+  if (stats) html = setInner(html, 'count', escapeHtml(stats.total));
+  const sub = hv.heroSub(stats, weather, tr);
+  if (sub) html = setInner(html, 'heroSub', escapeHtml(sub));
+  if (Array.isArray(pulse) && pulse.length) {
+    html = setInner(html, 'ticker', hv.tickerHtml(pulse, tr, nowMs).html);
+    html = setInner(html, 'pulse', hv.pulseListHtml(pulse, tr, nowMs));
+  }
+
+  const w = hv.weatherTiles(weather, tr);
+  if (w) {
+    html = setInner(html, 'tempVal', escapeHtml(w.temp));
+    html = setInner(html, 'tempNote', escapeHtml(w.tempNote));
+    html = styleAttr(html, 'tempMark', `left:${w.tempMark}%`);
+    html = setInner(html, 'windVal', escapeHtml(w.wind));
+    html = setInner(html, 'windNote', escapeHtml(w.windNote));
+    html = styleAttr(html, 'windArrow', `transform:rotate(${w.windRotate}deg)`);
+    html = setInner(html, 'humVal', escapeHtml(w.hum));
+    html = setInner(html, 'humNote', escapeHtml(w.humNote));
+    html = styleAttr(html, 'humRing', `stroke-dashoffset:${w.humOffset}`);
+    if (w.wave != null) {
+      html = setInner(html, 'waveVal', escapeHtml(w.wave));
+      html = setInner(html, 'waveNote', escapeHtml(w.waveNote));
+      html = editOpenTag(html, 'waveFront', (tag) => setAttr(tag, 'd', hv.wavePath(w.waveAmp, 0)));
+      html = editOpenTag(html, 'waveBack', (tag) => setAttr(tag, 'd', hv.wavePath(w.waveAmp * 0.7, 1.6)));
+    }
+  }
+
+  const f = sunsetForecast(weather?.weather, now);
+  const dailySunset = weather?.weather?.daily?.sunset?.[0];
+  if (f || dailySunset) {
+    const sv = hv.sunsetView(f, dailySunset, tr);
+    html = styleAttr(html, 'sunSky', `background:linear-gradient(${sv.colors.sky[0]} 0%, ${sv.colors.sky[1]} 62%, ${sv.colors.sky[2]} 100%)`);
+    html = styleAttr(html, 'sunSea', `background-color:${sv.colors.sea}`);
+    html = setInner(html, 'sunKicker', escapeHtml(sv.kicker));
+    html = setInner(html, 'sunTime', escapeHtml(sv.time));
+    html = setInner(html, 'sunRating', escapeHtml(sv.word));
+    html = setInner(html, 'sunDesc', escapeHtml(sv.desc));
+    html = setInner(html, 'meter', [0, 1, 2, 3].map((i) => (i <= sv.index ? '<div class="on"></div>' : '<div></div>')).join(''));
+    html = setInner(html, 'meterLabels', hv.SUN_LEVELS.map((l, i) =>
+      `<span${i === sv.index ? ' class="on"' : ''}>${escapeHtml(translate(lang, 'sunset_' + l))}</span>`).join(''));
+    html = setInner(html, 'factors', sv.factorsHtml);
+  }
+
+  if (Array.isArray(fleet)) {
+    const rows = hv.fleetRowsHtml(hv.biggestShips(fleet), tr);
+    if (rows) html = setInner(html, 'rows', rows);
+  }
+  if (archive && archive.totalUnique > 0) html = setInner(html, 'trendsLink', escapeHtml(hv.trackedText(archive, tr)));
+  if (storm) {
+    const card = hv.stormCard(storm, tr, stormFreshness(storm, nowMs).state);
+    html = setInner(html, 'stormHead', escapeHtml(card.head));
+    html = setInner(html, 'stormSub', escapeHtml(card.sub));
+  }
+  return html;
+}
+
+function renderHomeNext(lang, data, now, template) {
+  let html = template ?? loadView('home.html');
+  html = html.replace(/<html lang="[^"]*"/, `<html lang="${lang}"`);
+  html = applyI18n(html, lang);
+  html = fillHomeNext(html, lang, data, now);
+  // Hidden test page: no analytics, and not indexed.
+  html = html.replace(/ *<!-- Analytics -->\n(?: *<script[^\n]*<\/script>\n){2}/, '');
+  html = html.replace(/ *<meta name="robots" content="index, follow">\n/, '');
+  html = localizeLinks(html, lang);
+  html = html.replace(/ *<!--@head[^>]*-->/, previewHead(lang));
+  html = html.replace('<!--@langs-->', previewLangs(lang));
+  return { html, complete: !!(data.weather?.weather?.current && data.stats) };
+}
+
 // ── Templates ──
 
 const templateCache = new Map();
@@ -468,6 +575,7 @@ export function loadView(file) {
  * fall back to a placeholder.
  */
 export function renderPage(page, lang, data = {}, { now = new Date(), template } = {}) {
+  if (page === PREVIEW_PATH) return renderHomeNext(lang, data, now, template);
   let html = template ?? loadView(PAGES[page].view);
   html = html.replace(/<html lang="[^"]*"/, `<html lang="${lang}"`);
   html = applyI18n(html, lang);
@@ -513,6 +621,7 @@ export function createPageRenderer(sources, { ttlMs = 60 * 1000, incompleteTtlMs
     storms: ['storm', 'weather'],
     trends: ['trends'],
     spot: [],
+    [PREVIEW_PATH]: ['stats', 'pulse', 'archive', 'weather', 'storm', 'fleet'],
   };
 
   function gather(page) {

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en" data-ui="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!--@head: title, description, canonical, hreflang, Open Graph (server/render.js)-->
+  <meta name="keywords" content="Quy Nhon, vessel tracking, AIS, ships, Vietnam, Gia Lai, Binh Dinh, port, sunset prediction, weather, marine traffic">
+  <meta name="author" content="Quy Nhon Life">
+  <meta name="robots" content="index, follow">
+
+  <!-- PWA -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0b1d24">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Quy Nhon Life">
+
+  <!-- Favicons -->
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/img/icon-192.png">
+
+  <!-- Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-6Q874P6V67"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-6Q874P6V67');</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <link rel="stylesheet" href="/css/home.css?v=1">
+
+  <!-- Schema.org Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Quy Nhon Life",
+    "url": "https://quynhonlife.com",
+    "description": "Live vessel tracking, sunset predictions, and a coastal lifestyle guide for Quy Nhon, Vietnam.",
+    "inLanguage": ["en", "vi", "ko", "zh", "ja"],
+    "publisher": {
+      "@type": "Organization",
+      "name": "Quy Nhon Life",
+      "url": "https://quynhonlife.com",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://quynhonlife.com/img/qnl-logo.png"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "email": "hello@quynhonlife.com",
+        "contactType": "customer service"
+      }
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TouristDestination",
+    "name": "Quy Nhon",
+    "alternateName": ["Quy Nh\u01A1n", "Qui Nhon"],
+    "description": "A coastal city in Gia Lai province (formerly Binh Dinh), central Vietnam, known for its pristine beaches, seafood, and growing tourism scene.",
+    "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 13.76,
+      "longitude": 109.23
+    },
+    "containedInPlace": {
+      "@type": "AdministrativeArea",
+      "name": "Gia Lai Province",
+      "alternateName": "Binh Dinh Province (former)",
+      "containedInPlace": {
+        "@type": "Country",
+        "name": "Vietnam"
+      }
+    },
+    "touristType": ["Beach tourism", "Cultural tourism", "Marine tourism"],
+    "url": "https://quynhonlife.com"
+  }
+  </script>
+</head>
+<body>
+<a class="skip" href="#now" data-i18n="h_skip">Skip to conditions</a>
+
+<header class="top" id="top">
+  <a class="brand" href="/">Quy Nhon Life</a>
+  <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav" data-i18n="h_menu">Menu</button>
+  <nav class="nav" id="nav" data-i18n-aria="h_nav_aria" aria-label="Main">
+    <a href="#bay" class="on" data-i18n="h_nav_map">Live map</a>
+    <a href="/storms" data-i18n="h_nav_storms">Storm tracker</a>
+    <a href="/trends" data-i18n="h_nav_trends">Port in numbers</a>
+    <a href="/spot" data-i18n="h_nav_spot">What's that boat?</a>
+    <div class="langs" id="lang-switcher"><!--@langs--></div>
+  </nav>
+</header>
+
+<main>
+<div class="hero-wrap">
+<section class="hero" id="bay" data-i18n-aria="h_hero_aria" aria-label="Quy Nhon Bay, live">
+  <div id="map"></div>
+  <div class="glow" aria-hidden="true"></div>
+  <div class="scrim-top" aria-hidden="true"></div>
+  <div class="scrim" aria-hidden="true"></div>
+
+  <div class="hero-copy">
+    <p class="live" id="live"><span class="dot" aria-hidden="true"></span><span id="liveLine" data-i18n="h_live_from">Live from Quy Nhon Bay</span></p>
+    <h1><span class="count" id="count">&nbsp;</span><span class="count-label" data-i18n="h_count_label">ships in the bay right now</span></h1>
+    <p class="sub" id="heroSub">&nbsp;</p>
+    <div class="actions">
+      <button class="btn btn-primary" id="exploreBtn" type="button" data-i18n="h_explore">Explore the map</button>
+      <button class="btn btn-ghost" id="findBtn" type="button" data-i18n="h_find">Find a ship</button>
+    </div>
+  </div>
+
+  <div class="viewas" role="group" data-i18n-aria="h_viewas_aria" aria-label="View the bay at a time of day">
+    <span data-i18n="h_viewas">View as</span>
+    <button type="button" data-sky="live" class="on" data-i18n="h_sky_now">Now</button>
+    <button type="button" data-sky="day" data-i18n="h_sky_day">Day</button>
+    <button type="button" data-sky="sunset" data-i18n="h_sky_sunset">Sunset</button>
+    <button type="button" data-sky="night" data-i18n="h_sky_night">Night</button>
+  </div>
+
+  <div class="ticker" data-i18n-aria="h_ticker_aria" aria-label="Latest arrivals and departures"><div class="ticker-track" id="ticker"></div></div>
+
+  <div class="explore-ui">
+    <div class="ex-top">
+      <button class="btn btn-primary" id="exitBtn" type="button" data-i18n="h_back">Back to the page</button>
+      <div class="search">
+        <label class="vh" for="q" data-i18n="h_search_label">Search for a ship</label>
+        <input id="q" type="search" data-i18n-placeholder="h_search_ph" placeholder="Search ship name or MMSI" autocomplete="off">
+        <div class="results" id="results"></div>
+      </div>
+    </div>
+    <div class="ex-bottom"><div class="chips" id="chips" role="group" data-i18n-aria="h_chips_aria" aria-label="Show ship types"></div></div>
+  </div>
+</section>
+</div>
+
+<section class="sec" id="now">
+  <div class="wrap">
+    <p class="kicker rv" data-i18n="h_now_kicker">Right now in Quy Nhon</p>
+    <h2 class="big rv" style="--i:1" data-i18n="h_now_title">On the water</h2>
+    <div class="tiles">
+      <div class="tile rv" style="--i:0">
+        <div class="tile-label" data-i18n="h_temp">Temperature</div>
+        <div class="tile-viz"><div class="scale"><i id="tempMark"></i></div><div class="scale-ends"><span>10°</span><span>40°</span></div></div>
+        <div class="tile-val"><span id="tempVal">--</span><small>°C</small></div>
+        <div class="tile-note" id="tempNote"></div>
+      </div>
+      <div class="tile rv" style="--i:1">
+        <div class="tile-label" data-i18n="h_wind">Wind</div>
+        <div class="tile-viz">
+          <svg class="compass" viewBox="0 0 96 96" aria-hidden="true">
+            <circle cx="48" cy="48" r="44" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="2"></circle>
+            <path d="M48 4v8M48 84v8M4 48h8M84 48h8" stroke="currentColor" stroke-opacity=".5" stroke-width="2"></path>
+            <text x="48" y="25" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">N</text>
+            <g class="arrow" id="windArrow">
+              <g><path class="streak" d="M36 40v16" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path><path class="streak" d="M60 44v14" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path><path class="streak" d="M48 52v12" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></g>
+              <path d="M48 20 L57 40 L48 35 L39 40 Z" fill="currentColor"></path>
+            </g>
+          </svg>
+        </div>
+        <div class="tile-val"><span id="windVal">--</span><small>km/h</small></div>
+        <div class="tile-note" id="windNote"></div>
+      </div>
+      <div class="tile rv" style="--i:2">
+        <div class="tile-label" data-i18n="h_waves">Waves</div>
+        <div class="tile-viz">
+          <svg class="waves back" viewBox="0 0 800 96" preserveAspectRatio="none" aria-hidden="true"><path id="waveBack"></path></svg>
+          <svg class="waves" viewBox="0 0 800 96" preserveAspectRatio="none" aria-hidden="true"><path id="waveFront"></path></svg>
+        </div>
+        <div class="tile-val"><span id="waveVal">--</span><small>m</small></div>
+        <div class="tile-note" id="waveNote"></div>
+      </div>
+      <div class="tile rv" style="--i:3">
+        <div class="tile-label" data-i18n="h_humidity">Humidity</div>
+        <div class="tile-viz">
+          <svg class="ring" viewBox="0 0 96 96" aria-hidden="true"><circle class="bg" cx="48" cy="48" r="38"></circle><circle class="fg" id="humRing" cx="48" cy="48" r="38"></circle></svg>
+        </div>
+        <div class="tile-val"><span id="humVal">--</span><small>%</small></div>
+        <div class="tile-note" id="humNote"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sunset" id="sunset" data-i18n-aria="h_sunset_aria" aria-label="Tonight's sunset forecast">
+  <div class="sunset-sky" id="sunSky"><svg id="sunScene" aria-hidden="true"></svg></div>
+  <div class="sunset-sea" id="sunSea">
+    <div class="wrap sunset-grid">
+      <div class="rv">
+        <p class="kicker" id="sunKicker" data-i18n="h_sunset_tonight">Tonight's sunset</p>
+        <div class="sun-time" id="sunTime">--:--</div>
+        <div class="sun-rating" id="sunRating">&nbsp;</div>
+        <div class="sun-count" id="sunCount">&nbsp;</div>
+      </div>
+      <div class="rv" style="--i:2">
+        <p class="sun-desc" id="sunDesc">&nbsp;</p>
+        <div class="meter" id="meter"><div></div><div></div><div></div><div></div></div>
+        <div class="meter-labels" id="meterLabels"><span data-i18n="sunset_ordinary">Ordinary</span><span data-i18n="sunset_nice">Nice</span><span data-i18n="sunset_vivid">Vivid</span><span data-i18n="sunset_spectacular">Spectacular</span></div>
+        <div class="factors" id="factors"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="fleet">
+  <div class="wrap">
+    <p class="kicker rv" data-i18n="h_fleet_kicker">In the bay now</p>
+    <h2 class="big rv" style="--i:1" data-i18n="h_fleet_title">The biggest ships in view</h2>
+    <p class="lede rv" style="--i:2" data-i18n="h_fleet_lede">Bars are drawn to scale. Pick a ship to see it on the map.</p>
+    <div class="fleet-grid">
+      <div class="rows rv" id="rows"></div>
+      <div class="rv" style="--i:2">
+        <h3 class="side-h" data-i18n="h_arrived">Just arrived</h3>
+        <ul class="pulse" id="pulse"></ul>
+        <a class="more" href="/trends" id="trendsLink" data-i18n="h_nav_trends">Port in numbers</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec photos" id="photos">
+  <div class="wrap" style="margin-left:max(0px,calc((100vw - 1240px)/2 - clamp(16px,4vw,56px)));margin-right:0;max-width:none">
+    <p class="kicker rv" data-i18n="h_photos_kicker">Seen from Quy Nhon</p>
+    <h2 class="big rv" style="--i:1" data-i18n="h_photos_title">The bay, photographed</h2>
+    <div class="strip rv" style="--i:2" tabindex="0" data-i18n-aria="h_photos_aria" aria-label="Photos of the bay">
+      <figure class="frame"><img src="/img/photos/ships-on-the-horizon-1080.jpg?v=1" srcset="/img/photos/ships-on-the-horizon-540.jpg?v=1 540w, /img/photos/ships-on-the-horizon-1080.jpg?v=1 1080w" sizes="(max-width:516px) 62vw, 320px" width="1080" height="1920" data-i18n-alt="h_photo_1" alt="Cargo ships at anchor on the horizon off Quy Nhon, seen from the beach" loading="lazy" decoding="async"></figure>
+      <figure class="frame"><img src="/img/photos/pts-hai-phong-03-1080.jpg?v=1" srcset="/img/photos/pts-hai-phong-03-540.jpg?v=1 540w, /img/photos/pts-hai-phong-03-1080.jpg?v=1 1080w" sizes="(max-width:516px) 62vw, 320px" width="1080" height="1920" data-i18n-alt="h_photo_2" alt="The tanker PTS Hai Phong 03 moored between buoys in the bay at Quy Nhon, hills behind" loading="lazy" decoding="async"></figure>
+      <figure class="frame"><img src="/img/photos/three-ships-calm-bay-1080.jpg?v=1" srcset="/img/photos/three-ships-calm-bay-540.jpg?v=1 540w, /img/photos/three-ships-calm-bay-1080.jpg?v=1 1080w" sizes="(max-width:516px) 62vw, 320px" width="1080" height="1920" data-i18n-alt="h_photo_3" alt="Two cargo ships at anchor on still water under a cloudy sky, hills behind" loading="lazy" decoding="async"></figure>
+      <figure class="frame"><img src="/img/photos/bao-long-01-1080.jpg?v=1" srcset="/img/photos/bao-long-01-540.jpg?v=1 540w, /img/photos/bao-long-01-1080.jpg?v=1 1080w" sizes="(max-width:516px) 62vw, 320px" width="1080" height="1920" data-i18n-alt="h_photo_4" alt="The cargo ship Bao Long 01 at anchor on choppy water, a long bridge and hills behind" loading="lazy" decoding="async"></figure>
+      <figure class="frame"><img src="/img/photos/barge-and-beacon-1080.jpg?v=1" srcset="/img/photos/barge-and-beacon-540.jpg?v=1 540w, /img/photos/barge-and-beacon-1080.jpg?v=1 1080w" sizes="(max-width:516px) 62vw, 320px" width="1080" height="1920" data-i18n-alt="h_photo_5" alt="A cargo barge at anchor beside a yellow channel beacon" loading="lazy" decoding="async"></figure>
+      <figure class="frame"><img src="/img/photos/people-on-the-beach-1080.jpg?v=1" srcset="/img/photos/people-on-the-beach-540.jpg?v=1 540w, /img/photos/people-on-the-beach-1080.jpg?v=1 1080w" sizes="(max-width:516px) 62vw, 320px" width="1080" height="1920" data-i18n-alt="h_photo_6" alt="Ships on the horizon off a Quy Nhon beach, people sitting on the sand" loading="lazy" decoding="async"></figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec" style="padding-top:0">
+  <div class="wrap tools">
+    <a class="tool tool-spot rv" href="/spot">
+      <div><p class="kicker" data-i18n="h_nav_spot">What's that boat?</p><h3 data-i18n="spot_title">See a boat? Identify it instantly.</h3><p data-i18n="spot_desc">Point your phone at any vessel nearby, from the beach, the port or your balcony, and find out its name, flag and speed.</p></div>
+      <span class="go" data-i18n="spot_cta">Identify a vessel</span>
+    </a>
+    <a class="tool tool-storm rv" style="--i:1" href="/storms">
+      <div><p class="kicker" data-i18n="h_nav_storms">Storm tracker</p><h3 id="stormHead" data-i18n="storm_nav">Storm tracker</h3><p id="stormSub" data-i18n="h_storm_sub">Tropical cyclones near Quy Nhon, with forecast path and rain radar.</p></div>
+      <span class="go" data-i18n="h_storm_open">Open the tracker</span>
+    </a>
+  </div>
+</section>
+
+<section class="sec about" id="about" style="padding-top:0">
+  <div class="wrap">
+    <p class="kicker rv" data-i18n="about_label">About Quy Nhon Life</p>
+    <h2 class="rv" style="--i:1" data-i18n="about_heading">Real-time vessel tracking for Quy Nhon, Vietnam</h2>
+    <p class="rv" style="--i:2" data-i18n="about_p1"></p>
+    <p class="rv" style="--i:3" data-i18n="about_p2"></p>
+    <p class="rv" style="--i:4" data-i18n="about_p3"></p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div><b style="color:var(--ink)">Quy Nhon Life</b> · <span data-i18n="h_footer_tagline">Tracking the waters of central Vietnam</span></div>
+  <div><a href="/privacy" data-i18n="footer_privacy">Privacy</a> · <a href="/terms" data-i18n="footer_terms">Terms</a> · <a href="/status" data-i18n="footer_status">System status</a> · <a href="mailto:hello@quynhonlife.com" data-i18n="footer_contact">Contact</a></div>
+</footer>
+
+<aside class="card" id="card" data-i18n-aria="h_card_aria" aria-label="Ship details"></aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script type="module" src="/js/home.js?v=1"></script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{});}</script>
+</body>
+</html>
