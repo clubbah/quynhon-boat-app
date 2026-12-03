@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qnl-v58';
+const CACHE_NAME = 'qnl-v59';
 const PRECACHE_URLS = [
   '/',
   '/spot',
@@ -20,7 +20,7 @@ const PRECACHE_URLS = [
   '/js/vessel-icons.js?v=2',
   '/js/trends-view.js?v=2',
   '/img/qnl-logo.png',
-  '/favicon.svg',
+  '/favicon.svg?v=2',
 ];
 
 // Install — precache core assets
