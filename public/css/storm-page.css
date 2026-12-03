@@ -1,0 +1,78 @@
+/* Storm tracker (server/views/storm-next.html), on top of home.css.
+   Loaded with ?v=N: bump N on every change. */
+:root{--clear:#54e0a0;--monitor:#57c7ff;--watch:#f6b73c;--warning:#ff6b4a}
+
+/* hero: the map with the status over it */
+.scrim{height:72%}
+.scrim-side{position:absolute;inset:0;background:linear-gradient(to right,var(--scrim-a) 0%,var(--scrim-b) 34%,rgba(0,0,0,0) 60%);pointer-events:none;transition:opacity .4s;display:none}
+@media (min-width:861px){.scrim-side{display:block}}
+body.exploring .scrim-side,body.exploring .hero-foot,body.exploring .demo-flag{opacity:0;pointer-events:none}
+.hero-foot{position:absolute;left:0;right:0;bottom:0;min-height:44px;padding:6px clamp(16px,4vw,56px);background:rgba(6,14,20,.86);color:#fff;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 18px;font-size:13px;transition:opacity .3s}
+.hero-foot .credit{opacity:.9}
+.hero-foot button{min-height:44px;padding:0 14px;background:transparent;border:1.5px solid rgba(255,255,255,.55);color:#fff;font-weight:600;font-size:13px}
+/* the strip at the bottom wraps to two rows on a phone: keep the text above it clear of it (--foot-h is measured in the script) */
+.hero-copy{bottom:calc(var(--foot-h,52px) + clamp(16px,3vh,36px))}
+.hero-copy > *{max-width:860px}
+
+.hero{--lvl:var(--clear)}
+.hero[data-level="monitor"]{--lvl:var(--monitor)}
+.hero[data-level="watch"]{--lvl:var(--watch)}
+.hero[data-level="warning"]{--lvl:var(--warning)}
+.hero[data-level="unknown"]{--lvl:#d5dde0}
+.level{display:inline-flex;align-items:center;gap:10px;margin:0 0 clamp(10px,1.8vh,18px);padding:9px 14px;background:var(--lvl);color:#0b1d24;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.level i{width:10px;height:10px;border-radius:50%;background:#0b1d24;display:block}
+.hero[data-level="warning"] .level i,.hero[data-level="watch"] .level i{animation:blink 1.4s steps(2,end) infinite}
+@keyframes blink{50%{opacity:.15}}
+.hero h1{margin:0;font-family:var(--display);font-weight:800;line-height:.95;letter-spacing:-.035em;text-shadow:0 2px 24px rgba(0,0,0,.3)}
+.h1-kicker{display:block;margin-bottom:8px;font-family:var(--body);font-size:14px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;line-height:1.3}
+.h1-main{display:block;font-size:clamp(40px,min(7.4vw,11vh),108px)}
+:lang(ko) .h1-main{word-break:keep-all}
+:lang(zh) .h1-main,:lang(ja) .h1-main{line-break:strict;letter-spacing:0}
+.hero .sub{margin:clamp(12px,1.8vh,20px) 0 0;max-width:640px;font-size:clamp(16px,1.6vw,20px);font-weight:500;text-shadow:0 1px 12px rgba(0,0,0,.35)}
+.hero .age{margin:8px 0 0;font-size:14px;font-weight:600}
+.hero .age:empty{display:none}
+.nums{margin-top:clamp(16px,2.6vh,28px);display:flex;flex-wrap:wrap;gap:clamp(14px,2.4vw,40px);pointer-events:none}
+.nums[hidden]{display:none}
+.nums div{display:flex;flex-direction:column;gap:2px}
+.nums b{font-family:var(--display);font-weight:800;font-size:clamp(30px,4.4vw,60px);line-height:.95;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.nums b .sep:not(:empty)::before{content:' · '}
+.nums span{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;opacity:.92}
+.nums b span{font-size:inherit;letter-spacing:inherit;text-transform:none;opacity:1}
+@media (max-width:520px){.actions .btn{flex:1 1 auto;white-space:nowrap}}
+/* on a short phone the storm numbers need more room than the screen has, so the first screen grows */
+@media (max-width:860px){.hero-wrap{min-height:820px}.nums{gap:12px 22px}}
+
+.demo-flag{position:absolute;top:84px;right:clamp(16px,4vw,40px);padding:12px 16px;background:#ffe14a;color:#111;font-weight:800;font-size:14px;letter-spacing:.06em;text-transform:uppercase;border:3px solid #111;display:none;max-width:min(360px,calc(100vw - 32px));transition:opacity .3s}
+body.demo .demo-flag{display:block}
+@media (max-width:860px){.demo-flag{top:80px;left:16px;right:auto;max-width:calc(100vw - 76px)}}
+
+/* map markers */
+.qn-pin{display:flex;align-items:center;gap:8px;font:700 13px var(--body);color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.7);white-space:nowrap}
+.qn-pin i{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #0b1d24;display:block;box-shadow:0 0 0 5px rgba(255,255,255,.35)}
+.cyclone{width:84px;height:84px;display:grid;place-items:center;pointer-events:none}
+.cyclone svg{width:100%;height:100%;animation:spin 7s linear infinite;filter:drop-shadow(0 2px 10px rgba(0,0,0,.45))}
+@keyframes spin{to{transform:rotate(-360deg)}}
+.cy-name{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;padding:5px 9px;background:#0b1d24;color:#fff;font:700 13px var(--body);white-space:nowrap}
+.link-label{padding:4px 8px;background:#fff;color:#0b1d24;font:700 13px var(--body);white-space:nowrap}
+
+/* rain and temperature tiles */
+.bars{display:flex;align-items:flex-end;gap:6px;width:100%;height:96px}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;font-size:11px;color:var(--muted)}
+.bars i{display:block;width:100%;min-height:3px;background:var(--accent);transition:height 1.2s var(--ease)}
+
+/* levels */
+.levels{margin-top:clamp(28px,4vw,56px);display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(10px,1.4vw,18px)}
+@media (max-width:980px){.levels{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.levels{grid-template-columns:1fr}}
+.lv{padding:24px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:12px;transition:transform .3s var(--ease)}
+.lv .tag{display:inline-block;padding:8px 14px;color:#0b1d24}
+.lv h3{margin:0;font-family:var(--display);font-weight:800;font-size:24px;line-height:1.05;letter-spacing:-.01em}
+.lv p{margin:0;color:var(--muted);font-size:15px}
+.lv p b{color:var(--ink);font-weight:600}
+.lv.on{border:3px solid var(--ink);transform:translateY(-6px)}
+.lv .now{display:none;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.lv.on .now{display:block}
+.notice{margin-top:clamp(28px,4vw,48px);padding:clamp(22px,3vw,36px);background:var(--accent);color:var(--accent-ink);font-size:clamp(17px,1.6vw,21px);font-weight:500;max-width:900px}
+.notice a{font-weight:700}
+.fine{margin-top:18px;color:var(--muted);font-size:14px;max-width:760px}
+@media (prefers-reduced-motion:reduce){.level i,.cyclone svg{animation:none}}

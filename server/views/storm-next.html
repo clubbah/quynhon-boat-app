@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en" data-ui="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!--@head: title, description, canonical, hreflang, Open Graph (server/render.js)-->
+  <meta name="keywords" content="Quy Nhon typhoon, Quy Nhon storm, tropical cyclone Vietnam, typhoon tracker, Gia Lai storm warning, Binh Dinh storm warning, bao Quy Nhon">
+  <meta name="author" content="Quy Nhon Life">
+  <meta name="robots" content="index, follow">
+
+  <!-- PWA -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0b1d24">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Quy Nhon Life">
+
+  <!-- Favicons -->
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/img/icon-192.png">
+
+  <!-- Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-6Q874P6V67"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-6Q874P6V67');</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="/css/home.css?v=3">
+  <link rel="stylesheet" href="/css/storm-page.css?v=1">
+</head>
+<body>
+<a class="skip" href="#local" data-i18n="st_skip">Skip to local conditions</a>
+
+<header class="top" id="top">
+  <a class="brand" href="/">Quy Nhon Life</a>
+  <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav" data-i18n="h_menu">Menu</button>
+  <nav class="nav" id="nav" data-i18n-aria="h_nav_aria" aria-label="Main">
+    <a href="/" data-i18n="h_nav_map">Live map</a>
+    <a href="/storms" class="on" aria-current="page" data-i18n="h_nav_storms">Storm tracker</a>
+    <a href="/trends" data-i18n="h_nav_trends">Port in numbers</a>
+    <a href="/spot" data-i18n="h_nav_spot">What's that boat?</a>
+    <div class="langs" id="lang-switcher"><!--@langs--></div>
+  </nav>
+</header>
+
+<main>
+<div class="hero-wrap">
+<section class="hero" id="hero" data-level="unknown" data-i18n-aria="st_hero_aria" aria-label="Storm status for Quy Nhon">
+  <div id="map"></div>
+  <div class="scrim-top" aria-hidden="true"></div>
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="scrim-side" aria-hidden="true"></div>
+
+  <div class="hero-copy">
+    <p class="level"><i aria-hidden="true"></i><span id="levelText" data-i18n="st_lv_unknown">No answer</span></p>
+    <h1><span class="h1-kicker" data-i18n="storm_title">Storm Tracker</span><span class="h1-main" id="storm-status-title" data-i18n="storm_checking">Checking for storms…</span></h1>
+    <p class="sub" id="storm-status-desc">&nbsp;</p>
+    <p class="age" id="storm-status-age"></p>
+    <div class="nums" id="storm-meta" hidden>
+      <div><b><span id="sm-distance"></span> <span id="sm-dir"></span></b><span data-i18n="storm_dist_now">Distance now</span></div>
+      <div><b id="sm-closest"></b><span data-i18n="storm_closest">Closest approach</span></div>
+      <div><b id="sm-eta"></b><span data-i18n="storm_eta">ETA to closest</span></div>
+      <div><b id="sm-wind"></b><span data-i18n="storm_wind">Max wind</span></div>
+      <div><b><span id="sm-category"></span><span class="sep" id="sm-alert"></span></b><span data-i18n="storm_cat">Category</span></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" id="exploreBtn" type="button" data-i18n="h_explore">Explore the map</button>
+      <a class="btn btn-ghost" href="#levels" data-i18n="st_levels_title">What the levels mean</a>
+    </div>
+  </div>
+
+  <div class="demo-flag" role="note" data-i18n="st_demo">Demo data. This is a made-up storm for previewing the page, not a real warning.</div>
+
+  <div class="hero-foot">
+    <span class="credit"><span data-i18n="st_data">Storm data: GDACS</span> · <span id="storm-updated"></span></span>
+    <span class="credit" id="radarLabel"></span>
+    <button type="button" id="radarBtn" hidden data-i18n="st_radar_pause">Pause rain radar</button>
+  </div>
+
+  <div class="explore-ui">
+    <div class="ex-top">
+      <button class="btn btn-primary" id="exitBtn" type="button" data-i18n="h_back">Back to the page</button>
+      <button class="btn btn-ghost" id="focusBtn" type="button" data-i18n="storm_focus">Focus Quy Nhon</button>
+      <button class="btn btn-ghost" id="wholeBtn" type="button" data-i18n="st_whole_region">Whole region</button>
+    </div>
+  </div>
+</section>
+</div>
+
+<section class="sec" id="local">
+  <div class="wrap">
+    <p class="kicker rv" data-i18n="storm_local">Now in Quy Nhon</p>
+    <h2 class="big rv" style="--i:1" data-i18n="st_local_title">Local conditions</h2>
+    <div class="tiles">
+      <div class="tile rv" style="--i:0">
+        <div class="tile-label" data-i18n="h_wind">Wind</div>
+        <div class="tile-viz">
+          <svg class="compass" viewBox="0 0 96 96" aria-hidden="true">
+            <circle cx="48" cy="48" r="44" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="2"></circle>
+            <path d="M48 4v8M48 84v8M4 48h8M84 48h8" stroke="currentColor" stroke-opacity=".5" stroke-width="2"></path>
+            <text x="48" y="25" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">N</text>
+            <g class="arrow" id="windArrow">
+              <g><path class="streak" d="M36 40v16" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path><path class="streak" d="M60 44v14" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path><path class="streak" d="M48 52v12" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></g>
+              <path d="M48 20 L57 40 L48 35 L39 40 Z" fill="currentColor"></path>
+            </g>
+          </svg>
+        </div>
+        <div class="tile-val"><span id="windVal">--</span><small>km/h</small></div>
+        <div class="tile-note" id="windNote"></div>
+      </div>
+      <div class="tile rv" style="--i:1">
+        <div class="tile-label" data-i18n="st_rain">Rain</div>
+        <div class="tile-viz"><div class="bars" id="rainBars" aria-hidden="true"></div></div>
+        <div class="tile-val"><span id="rainVal">--</span><small>mm</small></div>
+        <div class="tile-note" id="rainNote"></div>
+      </div>
+      <div class="tile rv" style="--i:2">
+        <div class="tile-label" data-i18n="h_waves">Waves</div>
+        <div class="tile-viz">
+          <svg class="waves back" viewBox="0 0 800 96" preserveAspectRatio="none" aria-hidden="true"><path id="waveBack"></path></svg>
+          <svg class="waves" viewBox="0 0 800 96" preserveAspectRatio="none" aria-hidden="true"><path id="waveFront"></path></svg>
+        </div>
+        <div class="tile-val"><span id="waveVal">--</span><small>m</small></div>
+        <div class="tile-note" id="waveNote"></div>
+      </div>
+      <div class="tile rv" style="--i:3">
+        <div class="tile-label" data-i18n="h_temp">Temperature</div>
+        <div class="tile-viz"><div class="scale"><i id="tempMark"></i></div></div>
+        <div class="tile-val"><span id="tempVal">--</span><small>°C</small></div>
+        <div class="tile-note" id="tempNote"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="levels" style="padding-top:0">
+  <div class="wrap">
+    <p class="kicker rv" data-i18n="st_levels_kicker">How to read this page</p>
+    <h2 class="big rv" style="--i:1" data-i18n="st_levels_title">What the levels mean</h2>
+    <div class="levels">
+      <div class="lv rv" id="lv-none" style="--i:0"><h3><span class="tag" style="background:var(--clear)" data-i18n="st_lv_none">All clear</span></h3><p><b data-i18n="st_lv_none_b">Nothing heading this way.</b> <span data-i18n="st_lv_none_p"></span></p><span class="now" data-i18n="st_lv_now">This is the level now</span></div>
+      <div class="lv rv" id="lv-monitor" style="--i:1"><h3><span class="tag" style="background:var(--monitor)" data-i18n="st_lv_monitor">Tracking</span></h3><p><b data-i18n="st_lv_monitor_b">A storm in the region.</b> <span data-i18n="st_lv_monitor_p"></span></p><span class="now" data-i18n="st_lv_now">This is the level now</span></div>
+      <div class="lv rv" id="lv-watch" style="--i:2"><h3><span class="tag" style="background:var(--watch)" data-i18n="st_lv_watch">Watch</span></h3><p><b data-i18n="st_lv_watch_b">It could affect Quy Nhon.</b> <span data-i18n="st_lv_watch_p"></span></p><span class="now" data-i18n="st_lv_now">This is the level now</span></div>
+      <div class="lv rv" id="lv-warning" style="--i:3"><h3><span class="tag" style="background:var(--warning)" data-i18n="st_lv_warning">Warning</span></h3><p><b data-i18n="st_lv_warning_b">Forecast to pass close.</b> <span data-i18n="st_lv_warning_p"></span></p><span class="now" data-i18n="st_lv_now">This is the level now</span></div>
+    </div>
+    <p class="notice rv"><span data-i18n="storm_disclaimer">For information only. In an emergency, follow official warnings from Vietnam's National Center for Hydro-Meteorological Forecasting and your local authorities.</span> <a href="https://www.nchmf.gov.vn/kttv/" rel="noopener">nchmf.gov.vn</a></p>
+    <p class="fine rv"><span data-i18n="storm_about"></span> <span data-i18n="storm_source">Storm data: GDACS (UN/EU). Rain radar: RainViewer. Local weather: Open-Meteo.</span></p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div><b style="color:var(--ink)">Quy Nhon Life</b> · <span data-i18n="h_footer_tagline">Tracking the waters of central Vietnam</span></div>
+  <div><a href="/privacy" data-i18n="footer_privacy">Privacy</a> · <a href="/terms" data-i18n="footer_terms">Terms</a> · <a href="/status" data-i18n="footer_status">System status</a> · <a href="mailto:hello@quynhonlife.com" data-i18n="footer_contact">Contact</a></div>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script type="module" src="/js/storm-page.js?v=1"></script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{});}</script>
+</body>
+</html>

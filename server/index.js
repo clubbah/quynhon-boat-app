@@ -18,7 +18,7 @@ import { isFishingGear, isRestricted, withClass } from './vessel-class.js';
 import { createVisitTracker } from './visits.js';
 import { fetchWeather, peekWeather, startWeatherRefresh } from './weather.js';
 import { computePortStats, getPortPulse } from './port-data.js';
-import { createPageRenderer, VIEWS_DIR } from './render.js';
+import { createPageRenderer, VIEWS_DIR, PREVIEWS } from './render.js';
 import { resolvePath, PAGES } from './routes.js';
 import { buildSitemap } from './sitemap.js';
 import { startDailyLog } from './daily-log.js';
@@ -83,6 +83,13 @@ app.use((req, res, next) => {
   // The redesigned home page was tested at /next-home; it is the home page now.
   const preview = req.path.match(/^\/(?:(vi|ko|zh|ja)\/)?next-home\/?$/);
   if (preview) return res.redirect(301, preview[1] ? `/${preview[1]}/` : '/');
+  // Redesigned pages waiting for review (render.js PREVIEWS): hidden, not indexed.
+  const test = req.path.match(/^\/(?:(vi|ko|zh|ja)\/)?([a-z-]+)$/);
+  if (test && PREVIEWS[test[2]]) {
+    res.set('Cache-Control', 'no-cache');
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+    return res.type('html').send(pages.get(PREVIEWS[test[2]].page, test[1] || 'en', { preview: test[2] }));
+  }
   const route = resolvePath(req.path);
   if (!route) return next();
   if (route.redirect) {

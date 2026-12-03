@@ -31,6 +31,7 @@ import { sunsetForecast, SUNSET_ICONS } from '../public/js/sunset.js';
 import { trendsSections } from '../public/js/trends-view.js';
 import { stormStatusView, bannerFreshness, stormLevel, stormFreshness } from '../public/js/storm-state.js';
 import * as hv from '../public/js/home-view.js';
+import * as sv from '../public/js/storm-view.js';
 import { PAGES, LANGS, pathFor, urlFor, localizeLinks } from './routes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -389,6 +390,7 @@ function fillStormBanner(html, lang, storm, now) {
 
 function fillStormPage(html, lang, storm, weather, now = new Date()) {
   const t = (k) => translate(lang, k);
+  const tr = { lang, locale: LOCALES[lang], t };
   // With no reading at all (just after a restart) the template keeps its
   // "Checking for storms" line; the page script settles it once it has asked.
   if (storm) {
@@ -405,6 +407,11 @@ function fillStormPage(html, lang, storm, weather, now = new Date()) {
     html = setInner(html, 'storm-leg-now', escapeHtml(view.nowLabel));
     html = setInner(html, 'storm-updated', escapeHtml(view.updated));
     if (!view.live) html = editOpenTag(html, 'storm-live', (tag) => setAttr(tag, 'hidden', ''));
+    // Redesigned page (storm-next.html): the level colours the hero, names the
+    // chip and marks its card in "What the levels mean".
+    html = editOpenTag(html, 'hero', (tag) => setAttr(tag, 'data-level', view.cls));
+    html = setInner(html, 'levelText', escapeHtml(sv.levelTag(view.cls, tr)));
+    if (sv.LEVELS.includes(view.cls)) html = setClass(html, 'lv-' + view.cls, 'lv rv on');
 
     if (view.showMeta) {
       const st = storm.storm;
@@ -418,7 +425,16 @@ function fillStormPage(html, lang, storm, weather, now = new Date()) {
       html = setInner(html, 'sm-closest', escapeHtml(km(th.distanceKm)));
       html = setInner(html, 'sm-eta', escapeHtml(th.etaHours == null ? t('no_data') : stormEta(th.etaHours)));
       html = setInner(html, 'sm-alert', escapeHtml(alertKey ? t(alertKey) : (st.alertlevel || t('no_data'))));
+      html = setInner(html, 'sm-dir', escapeHtml(sv.stormNums(storm, tr).dir));
     }
+  }
+
+  html = fillWeatherTiles(html, hv.weatherTiles(weather, tr));
+  const rain = sv.rainTile(weather, tr);
+  if (rain) {
+    html = setInner(html, 'rainVal', escapeHtml(rain.val));
+    html = setInner(html, 'rainNote', escapeHtml(rain.note));
+    html = setInner(html, 'rainBars', sv.rainBarsHtml(rain.bars));
   }
 
   const c = weather?.weather?.current;
@@ -457,13 +473,49 @@ function spotI18nScript(lang) {
 
 // ── Home page (server/views/home.html) ──
 
-// The home page's language switcher is text codes (EN VI KO ZH JA), not flags.
-function codeSwitcher(page, lang) {
-  return LANGUAGES.map((l) => `<a href="${pathFor(page, l.code)}" hreflang="${l.code}" lang="${l.code}" data-lang="${l.code}" title="${escapeHtml(l.label)}"`
+// ── Redesigned pages waiting for review, at hidden test addresses ──
+// /next-storms, /vi/next-storms and so on: noindex, no analytics, no canonical.
+export const PREVIEWS = { 'next-storms': { page: 'storms', view: 'storm-next.html' } };
+const previewPath = (slug) => (lang) => (lang === 'en' ? '/' : `/${lang}/`) + slug;
+
+function previewHead(page, lang) {
+  const t = (k) => escapeHtml(translate(lang, k));
+  return [
+    '<meta name="robots" content="noindex, nofollow">',
+    `<title>${t(`meta_${page}_title`)}</title>`,
+    `<meta name="description" content="${t(`meta_${page}_desc`)}">`,
+  ].map((l) => '  ' + l).join('\n');
+}
+
+// The redesigned pages' language switcher is text codes (EN VI KO ZH JA), not flags.
+function codeSwitcher(page, lang, hrefFor = (code) => pathFor(page, code)) {
+  return LANGUAGES.map((l) => `<a href="${hrefFor(l.code)}" hreflang="${l.code}" lang="${l.code}" data-lang="${l.code}" title="${escapeHtml(l.label)}"`
     + `${l.code === lang ? ' aria-current="page"' : ''}>${l.code.toUpperCase()}</a>`).join('');
 }
 
 const styleAttr = (html, id, css) => editOpenTag(html, id, (tag) => setAttr(tag, 'style', css));
+
+// The weather tiles of the redesigned pages (home and storm tracker); any tile
+// a page does not have is skipped.
+function fillWeatherTiles(html, w) {
+  if (!w) return html;
+  html = setInner(html, 'tempVal', escapeHtml(w.temp));
+  html = setInner(html, 'tempNote', escapeHtml(w.tempNote));
+  html = styleAttr(html, 'tempMark', `left:${w.tempMark}%`);
+  html = setInner(html, 'windVal', escapeHtml(w.wind));
+  html = setInner(html, 'windNote', escapeHtml(w.windNote));
+  html = styleAttr(html, 'windArrow', `transform:rotate(${w.windRotate}deg)`);
+  html = setInner(html, 'humVal', escapeHtml(w.hum));
+  html = setInner(html, 'humNote', escapeHtml(w.humNote));
+  html = styleAttr(html, 'humRing', `stroke-dashoffset:${w.humOffset}`);
+  if (w.wave != null) {
+    html = setInner(html, 'waveVal', escapeHtml(w.wave));
+    html = setInner(html, 'waveNote', escapeHtml(w.waveNote));
+    html = editOpenTag(html, 'waveFront', (tag) => setAttr(tag, 'd', hv.wavePath(w.waveAmp, 0)));
+    html = editOpenTag(html, 'waveBack', (tag) => setAttr(tag, 'd', hv.wavePath(w.waveAmp * 0.7, 1.6)));
+  }
+  return html;
+}
 
 function fillHome(html, lang, data, now) {
   const tr = { lang, locale: LOCALES[lang], t: (k) => translate(lang, k), tType: (l) => typeFor(lang, l) };
@@ -484,24 +536,7 @@ function fillHome(html, lang, data, now) {
     html = setInner(html, 'pulse', hv.pulseListHtml(pulse, tr, nowMs));
   }
 
-  const w = hv.weatherTiles(weather, tr);
-  if (w) {
-    html = setInner(html, 'tempVal', escapeHtml(w.temp));
-    html = setInner(html, 'tempNote', escapeHtml(w.tempNote));
-    html = styleAttr(html, 'tempMark', `left:${w.tempMark}%`);
-    html = setInner(html, 'windVal', escapeHtml(w.wind));
-    html = setInner(html, 'windNote', escapeHtml(w.windNote));
-    html = styleAttr(html, 'windArrow', `transform:rotate(${w.windRotate}deg)`);
-    html = setInner(html, 'humVal', escapeHtml(w.hum));
-    html = setInner(html, 'humNote', escapeHtml(w.humNote));
-    html = styleAttr(html, 'humRing', `stroke-dashoffset:${w.humOffset}`);
-    if (w.wave != null) {
-      html = setInner(html, 'waveVal', escapeHtml(w.wave));
-      html = setInner(html, 'waveNote', escapeHtml(w.waveNote));
-      html = editOpenTag(html, 'waveFront', (tag) => setAttr(tag, 'd', hv.wavePath(w.waveAmp, 0)));
-      html = editOpenTag(html, 'waveBack', (tag) => setAttr(tag, 'd', hv.wavePath(w.waveAmp * 0.7, 1.6)));
-    }
-  }
+  html = fillWeatherTiles(html, hv.weatherTiles(weather, tr));
 
   const f = sunsetForecast(weather?.weather, now);
   const dailySunset = weather?.weather?.daily?.sunset?.[0];
@@ -546,8 +581,8 @@ export function loadView(file) {
  * Returns { html, complete } where complete is false if a live value had to
  * fall back to a placeholder.
  */
-export function renderPage(page, lang, data = {}, { now = new Date(), template } = {}) {
-  let html = template ?? loadView(PAGES[page].view);
+export function renderPage(page, lang, data = {}, { now = new Date(), template, preview } = {}) {
+  let html = template ?? loadView(preview ? PREVIEWS[preview].view : PAGES[page].view);
   html = html.replace(/<html lang="[^"]*"/, `<html lang="${lang}"`);
   html = applyI18n(html, lang);
   html = setInner(html, 'dateline-date', escapeHtml(fmtDateLong(now, lang)));
@@ -570,8 +605,18 @@ export function renderPage(page, lang, data = {}, { now = new Date(), template }
 
   // Links first, so the switcher's English link ("/") is not prefixed.
   html = localizeLinks(html, lang);
+  if (preview) {
+    // Hidden test page: not indexed, no analytics, and the language links
+    // stay on the test addresses.
+    html = html.replace(/ *<!-- Analytics -->\r?\n(?: *<script[^\n]*<\/script>\r?\n){2}/, '');
+    html = html.replace(/ *<meta name="robots" content="index, follow">\r?\n/, '');
+    html = html.replace(/ *<!--@head[^>]*-->/, previewHead(page, lang));
+    html = html.replace('<!--@langs-->', codeSwitcher(page, lang, previewPath(preview)));
+    return { html, complete };
+  }
   html = html.replace(/ *<!--@head[^>]*-->/, headTags(page, lang));
-  html = html.replace('<!--@langs-->', page === 'home' ? codeSwitcher(page, lang) : langSwitcher(page, lang));
+  // The redesigned pages use text codes (EN VI ...) for languages, the old ones flags.
+  html = html.replace('<!--@langs-->', html.includes('class="langs"') ? codeSwitcher(page, lang) : langSwitcher(page, lang));
   return { html, complete };
 }
 
@@ -603,18 +648,18 @@ export function createPageRenderer(sources, { ttlMs = 60 * 1000, incompleteTtlMs
     return data;
   }
 
-  function get(page, lang) {
-    const key = `${page}:${lang}`;
+  function get(page, lang, { preview } = {}) {
+    const key = `${preview || page}:${lang}`;
     const t = now();
     const hit = cache.get(key);
     if (hit && hit.expires > t.getTime()) return hit.html;
 
     let result;
     try {
-      result = renderPage(page, lang, gather(page), { now: t });
+      result = renderPage(page, lang, gather(page), { now: t, preview });
     } catch (err) {
       console.error(`[Render] ${key} failed, serving placeholders:`, err.message);
-      result = { ...renderPage(page, lang, {}, { now: t }), complete: false };
+      result = { ...renderPage(page, lang, {}, { now: t, preview }), complete: false };
     }
     cache.set(key, { html: result.html, expires: t.getTime() + (result.complete ? ttlMs : incompleteTtlMs) });
     return result.html;

@@ -5,7 +5,7 @@
    Imported with ?v=N: bump N on every change. */
 import { sunsetForecast } from '/js/sunset.js?v=2';
 import { stormFreshness } from '/js/storm-state.js?v=1';
-import { t, tType, getLang, getLocale, bindLangSwitcher } from '/js/i18n.js?v=37';
+import { t, tType, getLang, getLocale, bindLangSwitcher } from '/js/i18n.js?v=38';
 import {
   esc, cleanName, bucket, BUCKETS, flagUrl, typeAndCountry, agoText as agoFor, liveLine as liveFor, heroSub as heroSubFor,
   weatherTiles, wavePath, sunsetView, sunCountdown, clock, biggestShips, fleetRowsHtml, pulseListHtml, tickerHtml,
