@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isFishingGear, isValidCallSign } from '../server/vessel-class.js';
+import { isFishingGear, isRestricted, isValidCallSign } from '../server/vessel-class.js';
 
 // Rows modelled on real transponders seen in Quy Nhon (production archive).
 const row = (over) => ({ mmsi: '574100236', name: 'X', vessel_type: 0, call_sign: null, imo: null, length: 10, ...over });
@@ -40,5 +40,21 @@ describe('isFishingGear', () => {
   });
   it('leaves unnamed transponders as ships (static data not received yet)', () => {
     expect(isFishingGear(row({ name: null, vessel_type: null }))).toBe(false);
+  });
+});
+
+describe('isRestricted', () => {
+  it('catches military and law-enforcement ships by type number or label', () => {
+    expect(isRestricted({ vessel_type: 35 })).toBe(true);
+    expect(isRestricted({ vessel_type: '55' })).toBe(true);
+    expect(isRestricted({ vessel_type_label: 'Military' })).toBe(true);
+    expect(isRestricted({ vessel_type_label: 'Law Enforcement' })).toBe(true);
+  });
+  it('leaves every other ship alone', () => {
+    for (const vessel_type of [0, 30, 36, 50, 51, 52, 53, 54, 58, 70, 80, null]) {
+      expect(isRestricted({ vessel_type })).toBe(false);
+    }
+    expect(isRestricted({ vessel_type_label: 'Cargo' })).toBe(false);
+    expect(isRestricted(null)).toBe(false);
   });
 });

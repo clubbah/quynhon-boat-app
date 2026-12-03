@@ -4,15 +4,16 @@
  * All synchronous SQLite reads, cheap enough to run per render.
  */
 import { getRecentVisits } from './db.js';
-import { isFishingGear, canBeLargest } from './vessel-class.js';
+import { isFishingGear, isRestricted, canBeLargest } from './vessel-class.js';
 
 // Current ships, arrivals-free summary for the home page header and tables.
 // Fishing gear (net markers and buoys) stays on the map but is left out of
-// every count and list here.
+// every count and list here. Military and law-enforcement ships are left out
+// of everything (see isRestricted).
 export function computePortStats(db, now = new Date()) {
   const yesterday = new Date(now - 86400000).toISOString().split('T')[0];
 
-  const allVessels = db.prepare('SELECT * FROM vessels').all().filter((v) => !isFishingGear(v));
+  const allVessels = db.prepare('SELECT * FROM vessels').all().filter((v) => !isFishingGear(v) && !isRestricted(v));
 
   // Ships seen in last 24h
   const recentVessels = allVessels.filter((v) => v.updated_at > yesterday + 'T00:00:00');

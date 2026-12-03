@@ -14,7 +14,7 @@ import { startCleanup } from './cleanup.js';
 import { startHealthMonitor, getHealthSnapshot } from './health-monitor.js';
 import { startStormMonitor, getStormSnapshot, peekStormSnapshot, buildDemoSnapshot } from './storm-monitor.js';
 import { canonicalRedirect } from './canonical.js';
-import { isFishingGear, withClass } from './vessel-class.js';
+import { isFishingGear, isRestricted, withClass } from './vessel-class.js';
 import { createVisitTracker } from './visits.js';
 import { fetchWeather, peekWeather, startWeatherRefresh } from './weather.js';
 import { computePortStats, getPortPulse } from './port-data.js';
@@ -41,15 +41,16 @@ function isValidFeedSecret(token) {
 // DB_PATH lets a local run point at a copy of the production database.
 const db = createDb(process.env.DB_PATH || path.join(__dirname, '..', 'vessels.db'));
 
-// MMSIs classed as fishing gear, from the permanent archive. Used to keep gear
-// out of stored history (Port Pulse, trends) whose rows lack the fields the
-// classifier needs. Rebuilt at most every 10 minutes.
+// MMSIs kept out of stored history (Port Pulse, trends, the daily record),
+// whose rows lack the fields the classifiers need: fishing gear, and the
+// military and law-enforcement ships the site never shows (isRestricted).
+// Rebuilt at most every 10 minutes.
 let gearCache = { set: new Set(), builtAt: 0 };
 function gearMmsis() {
   if (Date.now() - gearCache.builtAt > 10 * 60 * 1000) {
     const set = new Set();
-    for (const r of db.prepare('SELECT mmsi, name, call_sign, imo, vessel_type FROM vessel_archive').all()) {
-      if (isFishingGear(r)) set.add(r.mmsi);
+    for (const r of db.prepare('SELECT mmsi, name, call_sign, imo, vessel_type, vessel_type_label FROM vessel_archive').all()) {
+      if (isFishingGear(r) || isRestricted(r)) set.add(r.mmsi);
     }
     gearCache = { set, builtAt: Date.now() };
   }
@@ -133,12 +134,26 @@ app.get('/api/status', (req, res) => {
   res.json(snapshot);
 });
 
-// All vessels as JSON (for spot feature). Each row carries is_gear.
+// Every ship the public may see, each with is_gear. Military and
+// law-enforcement ships are left out here and everywhere else.
+function publicVessels() {
+  return getVesselsByArea(db).filter((v) => !isRestricted(v)).map(withClass);
+}
+
+// A restricted ship's MMSI, judged by its live row or its archive row.
+function isRestrictedMmsi(mmsi) {
+  const live = db.prepare('SELECT vessel_type, vessel_type_label FROM vessels WHERE mmsi = ?').get(mmsi);
+  const archived = db.prepare('SELECT vessel_type, vessel_type_label FROM vessel_archive WHERE mmsi = ?').get(mmsi);
+  return isRestricted(live) || isRestricted(archived);
+}
+
+// All vessels as JSON (for spot feature).
 app.get('/api/vessels', (req, res) => {
-  res.json(getVesselsByArea(db).map(withClass));
+  res.json(publicVessels());
 });
 
 app.get('/api/vessels/:mmsi/track', (req, res) => {
+  if (isRestrictedMmsi(req.params.mmsi)) return res.json([]);
   const track = getTrack(db, req.params.mmsi);
   res.json(track);
 });
@@ -234,7 +249,8 @@ function handleAisFeed(req, res) {
 
       upsertVessel(db, vessel);
       const fullVessel = getVesselFromDb(db, parsed.mmsi);
-      if (fullVessel && fullVessel.lat != null) {
+      // Restricted ships are stored but never published or logged as visits.
+      if (fullVessel && fullVessel.lat != null && !isRestricted(fullVessel)) {
         detectArrival(db, fullVessel);
         broadcast({ type: 'update', vessel: withClass(fullVessel) });
       }
@@ -299,6 +315,7 @@ app.get('/api/port-pulse', (req, res) => {
 
 // Vessel visit history
 app.get('/api/vessels/:mmsi/visits', (req, res) => {
+  if (isRestrictedMmsi(req.params.mmsi)) return res.json({ archive: null, visits: [] });
   const visits = getVesselVisitHistory(db, req.params.mmsi);
   const archive = db.prepare('SELECT * FROM vessel_archive WHERE mmsi = ?').get(req.params.mmsi);
   res.json({ archive, visits });
@@ -339,7 +356,7 @@ wss.on('connection', (ws) => {
   console.log(`[WS] Client connected (${clients.size} total)`);
 
   // Send snapshot of all current vessels (each with is_gear)
-  const vessels = getVesselsByArea(db).map(withClass);
+  const vessels = publicVessels();
   ws.send(JSON.stringify({ type: 'snapshot', vessels }));
 
   ws.on('close', () => {
@@ -404,6 +421,7 @@ setInterval(() => {
   const last = feedStats.lastProcessedAt ? Date.parse(feedStats.lastProcessedAt) : 0;
   const feedHealthy = Date.now() - last < 15 * 60 * 1000;
   for (const v of visits.checkDepartures(feedHealthy)) {
+    if (isRestricted(v) || isRestrictedMmsi(v.mmsi)) continue;
     logVisit(db, {
       mmsi: v.mmsi,
       name: v.name,
@@ -468,7 +486,7 @@ function ingestVessel(parsed) {
   }
   upsertVessel(db, vessel);
   const full = getVesselFromDb(db, parsed.mmsi);
-  if (full && full.lat != null) {
+  if (full && full.lat != null && !isRestricted(full)) {
     detectArrival(db, full);
     broadcast({ type: 'update', vessel: withClass(full) });
   }

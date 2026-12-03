@@ -67,6 +67,23 @@ export function canBeLargest(v) {
   return !!(v && v.name && hasValidImo(v.imo) && v.length >= 1 && v.length <= 450);
 }
 
+/**
+ * Government ships the site never shows: AIS type 35 (military) and type 55
+ * (law enforcement: coast guard, border guard, fisheries patrol). Lang's
+ * decision, 2026-12-03, as a precaution under Vietnam's state secrets law.
+ * They are still stored (the live table is pruned after 6 hours; older
+ * archive rows stay) but are left out of the map, the live feed, every API
+ * and every list or count built from history. Ships that broadcast a wrong
+ * type or none cannot be caught by this.
+ */
+const RESTRICTED_TYPES = new Set([35, 55]);
+const RESTRICTED_LABELS = new Set(['Military', 'Law Enforcement']);
+
+export function isRestricted(v) {
+  if (!v) return false;
+  return RESTRICTED_TYPES.has(Number(v.vessel_type)) || RESTRICTED_LABELS.has(v.vessel_type_label);
+}
+
 /** Adds is_gear to a vessel row for API and WebSocket payloads. */
 export function withClass(v) {
   if (!v) return v;

@@ -69,3 +69,15 @@ describe('largest vessels on Port in Numbers (getPortTrends, getArchiveStats)', 
     expect(getArchiveStats(db).largestEver.name).toBe('YM WONDERLAND');
   });
 });
+
+describe('military and law-enforcement ships', () => {
+  const NAVY = { mmsi: '574000021', name: 'CANH SAT BIEN 8001', imo: null, call_sign: 'XVAB1', vessel_type: 55, vessel_type_label: 'Law Enforcement', flag_country: 'VN', length: 90, width: 14 };
+  const WARSHIP = { mmsi: '574000022', name: 'HQ 011', imo: '9999990', call_sign: 'XVAB2', vessel_type: 35, vessel_type_label: 'Military', flag_country: 'VN', length: 102, width: 14 };
+  it('are left out of the live counts, the largest ship and recent activity', () => {
+    live(REAL[1]); live(NAVY); live(WARSHIP);
+    const s = computePortStats(db);
+    expect(s.total).toBe(1);
+    expect(s.vesselOfDay.name).toBe('FIRST ANGEL');
+    expect(s.recentActivity.map((v) => v.mmsi)).toEqual([REAL[1].mmsi]);
+  });
+});
