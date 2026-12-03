@@ -162,7 +162,7 @@ describe('server render of an old reading', () => {
 
   it('renders the storm page as "cannot check" once the reading is 3 hours old', () => {
     const { html } = renderPage('storms', 'en', { storm: clearAt(NOW - 26 * 60 * MIN), weather }, { now: new Date(NOW) });
-    expect(html).toMatch(/class="storm-status unknown"/);
+    expect(html).toMatch(/id="hero"[^>]*data-level="unknown"/);
     expect(text(html, 'storm-status-title')).toBe('Can&#39;t check for storms right now');
     expect(text(html, 'storm-status-desc')).toContain('The last reading then: No storms threatening Quy Nhơn.');
     expect(text(html, 'storm-status-desc')).toContain('since Nov 21, 17:00 (26 hr ago)'); // date and time of the reading, Quy Nhon time
@@ -171,22 +171,18 @@ describe('server render of an old reading', () => {
 
   it('dates an aging reading and hides the storm facts of a stale one', () => {
     const aging = renderPage('storms', 'vi', { storm: stormAt(NOW - 100 * MIN), weather }, { now: new Date(NOW) }).html;
-    expect(aging).toMatch(/class="storm-status warning"/);
+    expect(aging).toMatch(/id="hero"[^>]*data-level="warning"/);
     expect(text(aging, 'storm-updated')).toContain(translate('vi', 'storm_ago_hr').replace('{n}', 1));
     expect(aging).not.toMatch(/id="storm-meta"[^>]*hidden/);
     expect(text(aging, 'storm-status-age')).toBe(text(aging, 'storm-updated'));
-    expect(aging).toMatch(/id="storm-live"[^>]*hidden/);
-    expect(text(aging, 'storm-leg-now')).toBe(translate('vi', 'storm_leg_now'));
 
     const stale = renderPage('storms', 'vi', { storm: stormAt(NOW - 400 * MIN), weather }, { now: new Date(NOW) }).html;
-    expect(stale).toMatch(/class="storm-status unknown"/);
+    expect(stale).toMatch(/id="hero"[^>]*data-level="unknown"/);
     expect(text(stale, 'storm-status-title')).toBe(translate('vi', 'storm_unknown_title'));
     expect(stale).toMatch(/id="storm-meta"[^>]*hidden/);
-    expect(text(stale, 'storm-leg-now')).toBe(translate('vi', 'storm_leg_last'));
     expect(text(stale, 'storm-status-age')).toBe('');
 
     const fresh = renderPage('storms', 'vi', { storm: stormAt(NOW - 4 * MIN), weather }, { now: new Date(NOW) }).html;
-    expect(fresh).not.toMatch(/id="storm-live"[^>]*hidden/);
     expect(text(fresh, 'storm-status-age')).toBe('');
   });
 

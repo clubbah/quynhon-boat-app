@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { renderPage, loadView } from '../server/render.js';
+import { renderPage } from '../server/render.js';
 import { translations, translate, LANG_CODES } from '../public/js/i18n-data.js';
 import { stormNums, rainTile, levelTag, compassShort } from '../public/js/storm-view.js';
 
@@ -24,7 +24,7 @@ const text = (html, id) => {
   const m = new RegExp(`id="${id}"[^>]*>([^<]*)`).exec(html);
   return m ? m[1] : null;
 };
-const page = (lang, data, opts = {}) => renderPage('storms', lang, data, { now: NOW, template: loadView('storm-next.html'), ...opts }).html;
+const page = (lang, data, opts = {}) => renderPage('storms', lang, data, { now: NOW, ...opts }).html;
 
 describe('storm tracker redesign: server render', () => {
   it('colours the page by level and fills the numbers for a current storm', () => {
@@ -76,15 +76,6 @@ describe('storm tracker redesign: server render', () => {
     expect(html).not.toMatch(/<!--@/);
   });
 
-  it.each(LANG_CODES)('is hidden at the test address (%s)', (lang) => {
-    const html = renderPage('storms', lang, { storm: clearAt(NOW - 5 * MIN), weather }, { now: NOW, preview: 'next-storms' }).html;
-    expect(html).toContain('<meta name="robots" content="noindex, nofollow">');
-    expect(html).not.toContain('index, follow');
-    expect(html).not.toContain('googletagmanager');
-    expect(html).not.toContain('rel="canonical"');
-    expect(html).toContain(`href="${lang === 'en' ? '' : `/${lang}`}/next-storms" hreflang="${lang}"`);
-    expect(html).toContain(translations[lang].st_levels_title);
-  });
 });
 
 describe('storm tracker redesign: helpers and dictionary', () => {

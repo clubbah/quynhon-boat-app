@@ -165,12 +165,12 @@ describe('renderPage: other pages', () => {
   it('storms: visible H1, status and local weather in the page language', () => {
     const { html, complete } = renderPage('storms', 'ko', { storm: stormWarning, weather }, { now: NOW });
     expect(complete).toBe(true);
-    expect(html).toContain(`<h1 class="section-label storm-h1" data-i18n="storm_title">${translations.ko.storm_title}</h1>`);
+    expect(html).toContain(`<h1><span class="h1-kicker" data-i18n="storm_title">${translations.ko.storm_title}</span>`);
     expect(html).not.toContain('visually-hidden" data-i18n="storm_title"');
     expect(text(html, 'storm-status-title')).toBe(translations.ko.storm_warning_title.replace('{name}', 'KALMAEGI'));
     expect(html).not.toMatch(/id="storm-meta"[^>]*hidden/);
     expect(text(html, 'sm-distance')).toBe('420 km');
-    expect(html).not.toMatch(/id="storm-local"[^>]*hidden/);
+    expect(text(html, 'windVal')).not.toBe('--');
   });
 
   it('trends: numbers and lists in the page', () => {

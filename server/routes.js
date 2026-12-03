@@ -17,7 +17,7 @@ export const DEFAULT_LANG = 'en';
 // view = template file in server/views/
 export const PAGES = {
   home: { path: '/', view: 'home.html' },
-  storms: { path: '/storms', view: 'storm.html' },
+  storms: { path: '/storms', view: 'storm-next.html' },
   trends: { path: '/trends', view: 'trends.html' },
   spot: { path: '/spot', view: 'spot.html' },
 };
