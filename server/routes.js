@@ -19,7 +19,7 @@ export const PAGES = {
   home: { path: '/', view: 'home.html' },
   storms: { path: '/storms', view: 'storm-next.html' },
   trends: { path: '/trends', view: 'trends.html' },
-  spot: { path: '/spot', view: 'spot.html' },
+  spot: { path: '/spot', view: 'spot-next.html' },
 };
 
 export function pathFor(page, lang) {

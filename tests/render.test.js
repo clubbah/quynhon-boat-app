@@ -184,11 +184,8 @@ describe('renderPage: other pages', () => {
 
   it('spot: strings come from the shared dictionary', () => {
     const { html } = renderPage('spot', 'zh', {}, { now: NOW });
-    expect(text(html, 't-start')).toBe(translations.zh.sp_start);
-    const json = /window\.SPOT_I18N = (\{.*?\});<\/script>/.exec(html);
-    const data = JSON.parse(json[1]);
-    expect(data.s.compass_warn).toBe(translations.zh.sp_compass_warn);
-    expect(data.types.Cargo).toBe(translations.zh.type_cargo);
+    expect(text(html, 'liveBtn')).toBe(translations.zh.sv_live);
+    expect(text(html, 'listHead')).toBe(translations.zh.sv_list_head);
     expect(html).not.toMatch(/>--</);
   });
 });

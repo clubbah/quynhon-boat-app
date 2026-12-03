@@ -14,7 +14,8 @@ const agoText = (iso) => agoTextTr(iso, tr);
 
 /* The look-around view starts from a public spot on the city beach. */
 const VIEWPOINT = { lat: 13.7605, lng: 109.2265, h: 6 };
-const MAX_KM = 40, RETICLE = 14, HORIZON = 0.42;
+// A ship within 25 degrees of the centre line can be named: phone compasses drift, and 25 is what the old /spot page used (Lang, 2026-12-03).
+const MAX_KM = 40, RETICLE = 25, HORIZON = 0.42;
 const SMOOTHING = 0.15;
 // Magnetic declination at Quy Nhon (~2026): about -0.6 degrees (true = magnetic - 0.6).
 const DECLINATION = -0.6;

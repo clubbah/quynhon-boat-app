@@ -475,8 +475,8 @@ function spotI18nScript(lang) {
 
 // ── Redesigned pages waiting for review, at hidden test addresses ──
 // /next-<slug>, /vi/next-<slug> and so on: noindex, no analytics, no canonical.
-// The home and storm redesigns were tested this way and are the real pages now.
-export const PREVIEWS = { 'next-spot': { page: 'spot', view: 'spot-next.html' } };
+// Empty now: the home, storm and spot redesigns were tested this way and are the real pages.
+export const PREVIEWS = {};
 const previewPath = (slug) => (lang) => (lang === 'en' ? '/' : `/${lang}/`) + slug;
 
 function previewHead(page, lang) {
