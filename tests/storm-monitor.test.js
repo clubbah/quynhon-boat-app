@@ -56,6 +56,20 @@ const geometry = (lng, lat) => ({
   ],
 });
 
+// A storm that has already been and gone: it crossed the coast about 10 km
+// from Quy Nhon, is now inland to the west, and its forecast leads further away.
+const passedGeometry = () => ({
+  type: 'FeatureCollection',
+  features: [
+    { type: 'Feature', geometry: { type: 'Point', coordinates: [108.0, 14.5] },
+      properties: { polygondate: new Date(T0 - 60 * MIN).toISOString(), severitydata: { severity: 150 } } },
+    { type: 'Feature', geometry: { type: 'LineString', coordinates: [[112.5, 13.5], [109.3, 13.7], [108.0, 14.5]] },
+      properties: { forecast: false } },
+    { type: 'Feature', geometry: { type: 'LineString', coordinates: [[108.0, 14.5], [106.0, 15.5]] },
+      properties: { forecast: true } },
+  ],
+});
+
 let gdacs;      // url -> body, an Error to throw, 204 for "no content", or another number for an HTTP error
 let calls;
 let storms;
@@ -307,6 +321,41 @@ describe('storm snapshot: the 100-event cap on the main list', () => {
     expect(s.storm.name).toBe('KALMAEGI');
   });
 
+  it('tracks a storm with no point whose track starts outside the basin but which is now inside it', async () => {
+    // A track starts where the storm formed. This one formed east of the
+    // basin (175 E) and has since moved to 350 km off Quy Nhon. Judging it by
+    // the first vertex of its track would have dropped it before its
+    // position was ever read.
+    const props = kalmaegi.properties;
+    gdacs.set(LIST_URL, list(quake));
+    gdacs.set(TC_URL, list(
+      { type: 'Feature', geometry: { type: 'LineString', coordinates: [[175.0, 12.0], [160.0, 12.5], [112.5, 13.5]] }, properties: props },
+      { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[176, 11], [177, 11], [176, 12], [176, 11]]] }, properties: props },
+    ));
+    gdacs.set(geomUrl(1001300), geometry(112.5, 13.5));
+    const s = await storms.getStormSnapshot();
+    expect(s.active).toBe(true);
+    expect(s.storm.name).toBe('KALMAEGI');
+    expect(s.storm.current).toEqual({ lat: 13.5, lng: 112.5 });
+    expect(s.threat.level).toBe('warning');
+  });
+
+  it('reads the track of a storm with no point and leaves it out when that puts it in another ocean', async () => {
+    gdacs.set(LIST_URL, list(quake));
+    gdacs.set(TC_URL, list(...asCycloneList(atlantic, { point: false })));
+    gdacs.set(geomUrl(1001302), geometry(-60.0, 20.0));
+    const s = await storms.getStormSnapshot();
+    expect(s).toMatchObject({ active: false, threat: { level: 'none' } });
+    expect(calls).toContain(geomUrl(1001302));     // it had to be read to be placed
+  });
+
+  it('does not call it all clear when a storm with no point cannot be read', async () => {
+    gdacs.set(LIST_URL, list(quake));
+    gdacs.set(TC_URL, list(...asCycloneList(atlantic, { point: false })));
+    gdacs.set(geomUrl(1001302), new Error('timeout'));
+    expect(await storms.getStormSnapshot()).toBeNull();
+  });
+
 });
 
 describe('storm snapshot: a storm GDACS has gone quiet on', () => {
@@ -328,13 +377,14 @@ describe('storm snapshot: a storm GDACS has gone quiet on', () => {
     expect(calls).toContain(geomUrl(1001301));     // its track is read to know what it was
   });
 
-  it('keeps it when it was a watch or a warning, dated from its last advisory', async () => {
+  it('keeps it when it was a watch or a warning and still approaching, dated from its last advisory', async () => {
     gdacsSays([quake], cyclones(quietThreat));
-    gdacs.set(geomUrl(1001300), geometry(112.5, 13.5));
+    gdacs.set(geomUrl(1001300), geometry(112.5, 13.5));    // 350 km out, forecast to pass close
     const s = await storms.getStormSnapshot();
     expect(s.active).toBe(true);
     expect(s.storm.name).toBe('KALMAEGI');
     expect(s.threat.level).toBe('warning');
+    expect(s.threat.approaching).toBe(true);
     expect(s.storm).toMatchObject({ quiet: true, lastUpdateAt: quietSince });
     expect(s.quietSince).toBe(quietSince);
     expect(s.updatedAt).toBe(new Date(T0).toISOString()); // fetched just now, and that is not what the page dates it by
@@ -359,6 +409,34 @@ describe('storm snapshot: a storm GDACS has gone quiet on', () => {
     const s = await storms.getStormSnapshot();
     expect(s.active).toBe(true);
     expect(s.quietSince).toBe(quietSince);
+  });
+
+  it('treats it as over when it had already passed, even though its track grades as a warning', async () => {
+    // Without this, every storm that passes nearby would leave the page
+    // saying it cannot check for as long as GDACS keeps the storm listed.
+    gdacsSays([quake], cyclones(quietThreat));
+    gdacs.set(geomUrl(1001300), passedGeometry());
+    const s = await storms.getStormSnapshot();
+    expect(s).toMatchObject({ active: false, storm: null, threat: { level: 'none' } });
+    expect(s.quietSince).toBeUndefined();
+  });
+
+  it('does not use that rule on a storm GDACS is still updating', async () => {
+    // Same track, but the last advisory is 2 hours old: it is shown as it is.
+    const live = event('TC', 1001300, 'KALMAEGI-26', 108.0, 14.5, { alertlevel: 'Red', affectedcountries: [{ iso2: 'VN' }] });
+    gdacsSays([quake, live]);
+    gdacs.set(geomUrl(1001300), passedGeometry());
+    const s = await storms.getStormSnapshot();
+    expect(s.active).toBe(true);
+    expect(s.threat).toMatchObject({ level: 'warning', approaching: false });
+    expect(s.quietSince).toBeUndefined();
+  });
+
+  it('does not call it all clear after dropping a passed storm if a list had a problem', async () => {
+    gdacs.set(LIST_URL, 503);
+    gdacs.set(TC_URL, cyclones(quietThreat));
+    gdacs.set(geomUrl(1001300), passedGeometry());
+    expect(await storms.getStormSnapshot()).toBeNull();
   });
 
   it('lets it go when GDACS marks it not current, drops it from both lists, or grades it lower in a new advisory', async () => {
@@ -430,6 +508,43 @@ describe('storm snapshot: staying light on GDACS', () => {
     await storms.getStormSnapshot();
     expect(fetch.mock.calls).toHaveLength(2);
     for (const call of fetch.mock.calls) expect(call[1].signal).toBeInstanceOf(AbortSignal);
+  });
+});
+
+describe('stillApproaching', () => {
+  const line = (coords, forecast) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: coords }, properties: { forecast } });
+  const point = (coords) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: coords }, properties: {} });
+
+  it('is true when the forecast track comes nearer than the storm has been', () => {
+    expect(storms.stillApproaching(geometry(112.5, 13.5))).toBe(true);
+    // No travelled track yet, only a forecast: a storm that has just formed.
+    expect(storms.stillApproaching({ features: [line([[120, 13], [110, 13.7]], true)] })).toBe(true);
+  });
+
+  it('is false when the storm has passed its nearest point and is moving away', () => {
+    expect(storms.stillApproaching(passedGeometry())).toBe(false);
+    // The forecast starts exactly where the travelled track ends: equal
+    // distances must not count as approaching.
+    expect(storms.stillApproaching({ features: [
+      point([111.0, 13.77]), line([[115.0, 13.77], [111.0, 13.77]], false), line([[111.0, 13.77], [111.0, 20.0]], true),
+    ] })).toBe(false);
+  });
+
+  it('is false with no forecast at all, and with nothing to go on', () => {
+    expect(storms.stillApproaching({ features: [point([112.5, 13.5]), line([[115, 13], [112.5, 13.5]], false)] })).toBe(false);
+    expect(storms.stillApproaching({ features: [] })).toBe(false);
+    expect(storms.stillApproaching(null)).toBe(false);
+  });
+
+  it('reads the forecast flag GDACS sends as text too, and ignores wind polygons', () => {
+    expect(storms.stillApproaching({ features: [
+      point([112.5, 13.5]), line([[112.5, 13.5], [109.5, 13.7]], 'true'),
+      { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[109, 13], [110, 13], [110, 14], [109, 13]]] }, properties: {} },
+    ] })).toBe(true);
+    expect(storms.stillApproaching({ features: [
+      point([112.5, 13.5]),
+      { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[109, 13], [110, 13], [110, 14], [109, 13]]] }, properties: { forecast: true } },
+    ] })).toBe(false);
   });
 });
 

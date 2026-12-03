@@ -18,7 +18,7 @@
  * the banner is a pure function of the latest GDACS data.
  */
 
-import { haversine, bearingTo } from './geo.js';
+import { haversine, bearingTo, segmentKm } from './geo.js';
 
 // Quy Nhon — same point the threat distance is measured to (matches map.js center).
 const QUY_NHON = { lat: 13.77, lng: 109.22 };
@@ -44,11 +44,16 @@ const GDACS_TC_LIST = 'https://www.gdacs.org/gdacsapi/api/events/geteventlist/MA
 // quiet: it has dissipated, or GDACS has stopped updating it, and the data
 // cannot tell those apart. What happens next depends on what it was:
 //   - no threat to Quy Nhon (monitor level): it is treated as over.
-//   - a watch or a warning: it is kept, marked quiet with its last update
-//     time, and the pages show it as an old reading they cannot vouch for
-//     (see storm-state.js). A threat must not disappear by going silent. It
-//     goes away when GDACS marks it not current, drops it from both lists, or
-//     a fresh advisory puts it at monitor level.
+//   - already past: at its last advisory the nearest point of its path to
+//     Quy Nhon lay on the track it had travelled, not on its forecast. It had
+//     come as close as it was going to and was moving away, so it is treated
+//     as over, whatever its level. Without this, every storm that passes
+//     nearby would leave the page saying it cannot check for days afterwards.
+//   - a watch or a warning that was still approaching: it is kept, marked
+//     quiet with its last update time, and the pages show it as an old
+//     reading they cannot vouch for (see storm-state.js). A threat must not
+//     disappear by going silent. It goes away when GDACS marks it not
+//     current, drops it from both lists, or a fresh advisory changes it.
 const STORM_QUIET_AFTER_MS = 48 * 60 * 60 * 1000;
 
 // Refresh fast while a storm is active so the home banner reads as live, and
@@ -206,9 +211,14 @@ async function listCandidates(now = Date.now()) {
     byId.set(ev.eventid, { ...newer, lng: newer.lng ?? older.lng, lat: newer.lat ?? older.lat, lastUpdate: newer.lastUpdate ?? older.lastUpdate });
   }
 
+  // A storm the lists give no point for cannot be placed yet. It is always a
+  // candidate, and is taken or left once its track has been read and its
+  // position is known (see buildSnapshot). Guessing from the first vertex of
+  // its track would not do: a track starts where the storm formed, which can
+  // be thousands of km from where it is now.
   const candidates = [...byId.values()]
-    .filter((e) => inBasin(e.lng, e.lat))
-    .map((e) => ({ ...e, quiet: isQuiet(e, now) }));
+    .filter((e) => e.lng == null || e.lat == null || inBasin(e.lng, e.lat))
+    .map((e) => ({ ...e, quiet: isQuiet(e, now), unplaced: e.lng == null || e.lat == null }));
   if (!candidates.length && problems.length) throw new Error(problems.join('; '));
   if (problems.length) console.warn('[Storm] a storm list had a problem, carrying on with what was found:', problems.join('; '));
   return { candidates, problems };
@@ -239,6 +249,9 @@ async function buildSnapshot() {
   for (const ev of candidates) {
     try {
       const storm = normalizeStorm(ev, await fetchJson(ev.geometryUrl));
+      // A storm the lists gave no point for is placed from its track, and
+      // left out here if that puts it in another ocean.
+      if (storm && ev.unplaced && !inBasin(storm.current.lng, storm.current.lat)) continue;
       if (storm) {
         const at = gdacsTime(ev.lastUpdate);
         storm.lastUpdateAt = Number.isFinite(at) ? new Date(at).toISOString() : null;
@@ -260,9 +273,10 @@ async function buildSnapshot() {
     throw new Error(`could not load ${failed.length} of ${candidates.length} storms in the basin: ${failed.join(', ')}`);
   }
 
-  // A storm that has gone quiet (see STORM_QUIET_AFTER_MS) is over if it was
-  // no threat, and stays if it was a watch or a warning.
-  const storms = loaded.filter((s) => !s.quiet || s.threat.level === 'watch' || s.threat.level === 'warning');
+  // A storm that has gone quiet (see STORM_QUIET_AFTER_MS) stays only if it
+  // was a watch or a warning and was still approaching at its last advisory.
+  const storms = loaded.filter((s) => !s.quiet
+    || ((s.threat.level === 'watch' || s.threat.level === 'warning') && s.threat.approaching));
   if (!storms.length) {
     // Calling it all clear still needs both lists to have answered properly.
     if (problems.length) throw new Error(problems.join('; '));
@@ -437,10 +451,6 @@ export function parseEventList(fc) {
     if (f.geometry && f.geometry.type === 'Point' && Array.isArray(f.geometry.coordinates)) {
       [lng, lat] = f.geometry.coordinates;
     }
-    // The cyclone list sends a storm as many features (a point, track lines,
-    // wind polygons). If the point is ever missing, a vertex of its track is
-    // close enough to tell which ocean it is in.
-    const rough = roughPosition(f.geometry);
 
     const rec = byId.get(id) || {
       eventid: id,
@@ -450,13 +460,13 @@ export function parseEventList(fc) {
       alertscore: p.alertscore ?? null,
       geometryUrl: (p.url && p.url.geometry) || buildGeometryUrl(id, p.episodeid),
       affectedCountries: parseCountries(p),
+      // Stay null when the list sends no point for the storm (the cyclone
+      // list sends each storm as many features and their mix is not stable).
       lng: null, lat: null,
-      roughLng: null, roughLat: null,
       lastUpdate: null,
     };
 
     if (rec.lng == null && lng != null) { rec.lng = lng; rec.lat = lat; }
-    if (rec.roughLng == null && rough) { rec.roughLng = rough[0]; rec.roughLat = rough[1]; }
     // The time of the storm's last GDACS update, the latest across its features.
     if (p.todate && (!rec.lastUpdate || String(p.todate) > String(rec.lastUpdate))) rec.lastUpdate = p.todate;
     // Prefer the most recent episode's geometry link.
@@ -466,17 +476,7 @@ export function parseEventList(fc) {
     }
     byId.set(id, rec);
   }
-  return [...byId.values()].map(({ roughLng, roughLat, ...rec }) => (
-    rec.lng == null && roughLng != null ? { ...rec, lng: roughLng, lat: roughLat } : rec
-  ));
-}
-
-// First [lng, lat] found in a line or polygon geometry, or null.
-function roughPosition(g) {
-  if (!g || g.type === 'Point' || !Array.isArray(g.coordinates)) return null;
-  let c = g.coordinates;
-  while (Array.isArray(c) && Array.isArray(c[0])) c = c[0];
-  return Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1]) ? [c[0], c[1]] : null;
+  return [...byId.values()];
 }
 
 function buildGeometryUrl(eventid, episodeid) {
@@ -573,6 +573,7 @@ export function normalizeStorm(ev, geom) {
   const lastWithWind = [...observed].reverse().find((pt) => pt.wind != null);
   const currentWind = lastWithWind ? lastWithWind.wind : maxWind(positions);
   const threat = computeThreat(positions, current, ev);
+  threat.approaching = stillApproaching(geom);
 
   return {
     eventid: ev.eventid,
@@ -588,6 +589,40 @@ export function normalizeStorm(ev, geom) {
     points: featureCollection(pointFeats),
     threat,
   };
+}
+
+/**
+ * Whether, at this advisory, the storm's nearest point to Quy Nhon was still
+ * ahead of it: on its forecast track, not on the track it had travelled.
+ *
+ * Only the track lines are used. GDACS flags each one as forecast or not,
+ * while its wind polygons carry no such flag and their dates say nothing
+ * once an advisory is old. The forecast has to come at least 1 km nearer
+ * than the storm has already been: a forecast line starts where the
+ * travelled track ends, so for a storm moving away the two distances are
+ * equal, and the margin keeps rounding from deciding it.
+ */
+export function stillApproaching(geom) {
+  let travelled = Infinity;
+  let forecast = Infinity;
+  const isPt = (c) => Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1]);
+  for (const f of (geom && geom.features) || []) {
+    const g = f.geometry;
+    if (!g || !g.coordinates) continue;
+    const ahead = f.properties && (f.properties.forecast === true || f.properties.forecast === 'true');
+    let km = Infinity;
+    if (g.type === 'Point' && isPt(g.coordinates)) {
+      km = haversine(QUY_NHON.lat, QUY_NHON.lng, g.coordinates[1], g.coordinates[0]);
+    } else if (g.type === 'LineString' || g.type === 'MultiLineString') {
+      for (const line of (g.type === 'LineString' ? [g.coordinates] : g.coordinates)) {
+        const pts = (line || []).filter(isPt);
+        if (pts.length === 1) km = Math.min(km, segmentKm(QUY_NHON.lat, QUY_NHON.lng, pts[0], pts[0]));
+        for (let i = 1; i < pts.length; i++) km = Math.min(km, segmentKm(QUY_NHON.lat, QUY_NHON.lng, pts[i - 1], pts[i]));
+      }
+    } else continue;
+    if (ahead) forecast = Math.min(forecast, km); else travelled = Math.min(travelled, km);
+  }
+  return forecast < travelled - 1;
 }
 
 // Closest approach of the whole track to Quy Nhon, plus ETA from the nearest

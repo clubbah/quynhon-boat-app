@@ -18,7 +18,7 @@
  * winds and levels only go up.
  */
 
-import { haversine } from './geo.js';
+import { haversine, segmentKm as segmentKmFrom } from './geo.js';
 
 const QUY_NHON = { lat: 13.77, lng: 109.22 };
 const LEVEL_RANK = { none: 0, monitor: 1, watch: 2, warning: 3 };
@@ -95,19 +95,8 @@ export function recordStorms(db, snapshot, nowMs = Date.now()) {
 // ── GDACS archive ──
 
 // Distance in km from Quy Nhon to the nearest point of the segment a-b, with
-// a and b as [lng, lat]. The closest point is found on a flat local map,
-// which is accurate enough to pick the point, and its distance is then
-// measured properly.
-function segmentKm(a, b) {
-  const kx = 111.32 * Math.cos((QUY_NHON.lat * Math.PI) / 180);
-  const ky = 110.57;
-  const ax = (a[0] - QUY_NHON.lng) * kx; const ay = (a[1] - QUY_NHON.lat) * ky;
-  const bx = (b[0] - QUY_NHON.lng) * kx; const by = (b[1] - QUY_NHON.lat) * ky;
-  const dx = bx - ax; const dy = by - ay;
-  const len2 = dx * dx + dy * dy;
-  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2));
-  return haversine(QUY_NHON.lat, QUY_NHON.lng, a[1] + (b[1] - a[1]) * t, a[0] + (b[0] - a[0]) * t);
-}
+// a and b as [lng, lat].
+const segmentKm = (a, b) => segmentKmFrom(QUY_NHON.lat, QUY_NHON.lng, a, b);
 
 const isPoint = (c) => Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1]);
 
