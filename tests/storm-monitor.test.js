@@ -545,6 +545,94 @@ describe('storm snapshot: staying light on GDACS', () => {
   });
 });
 
+describe('what /api/storms answers: at once, from the cached snapshot', () => {
+  // Makes every GDACS request hang until released.
+  function hangGdacs() {
+    const release = [];
+    fetch.mockImplementation((url) => new Promise((resolve) => {
+      calls.push(url);
+      release.push(() => resolve({ ok: true, status: 200, json: async () => gdacs.get(url) }));
+    }));
+    return () => release.splice(0).forEach((go) => go());
+  }
+  // Lets a finished refresh settle.
+  const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+
+  it('returns the cached snapshot immediately when it has expired, while the refresh behind it hangs', async () => {
+    gdacsSays([quake]);
+    const first = await storms.getStormSnapshot();
+    later(21 * MIN);                              // past the 20-minute TTL
+    gdacsSays([quake, kalmaegi]);                 // GDACS now has a storm, but is not answering
+    gdacs.set(geomUrl(1001300), geometry(112.5, 13.5));
+    const release = hangGdacs();
+
+    const answer = storms.stormSnapshotNow();     // not a promise: there is nothing to wait for
+    expect(answer).toEqual(first);                // the old reading, with its old time
+    expect(answer.updatedAt).toBe(new Date(T0).toISOString());
+    expect(answer.refreshFailedAt).toBeUndefined();
+    expect(calls).toHaveLength(4);                // the first two lists, and the two of the refresh it started
+
+    // More requests while it hangs get the same answer and start nothing.
+    later(10 * MIN);
+    expect(storms.stormSnapshotNow()).toEqual(first);
+    expect(storms.stormSnapshotNow()).toEqual(first);
+    expect(calls).toHaveLength(4);
+
+    // Once GDACS answers, the next request has the new reading.
+    release();
+    await settle();
+    release();                                    // the storm's track
+    await settle();
+    expect(storms.stormSnapshotNow()).toMatchObject({ active: true, storm: { name: 'KALMAEGI' } });
+  });
+
+  it('answers with nothing on a cold start instead of waiting, and has the reading for the next request', async () => {
+    gdacsSays([quake]);
+    const release = hangGdacs();
+    expect(storms.stormSnapshotNow()).toBeNull(); // the route turns this into a 503
+    expect(calls).toHaveLength(2);                // but the first refresh is under way
+    expect(storms.stormSnapshotNow()).toBeNull();
+    expect(calls).toHaveLength(2);
+    release();
+    await settle();
+    expect(storms.stormSnapshotNow()).toMatchObject({ active: false, threat: { level: 'none' } });
+  });
+
+  it('serves a fresh snapshot without asking GDACS at all', async () => {
+    gdacsSays([quake]);
+    const first = await storms.getStormSnapshot();
+    later(5 * MIN);
+    expect(storms.stormSnapshotNow()).toEqual(first);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('carries the old time and refreshFailedAt when the refresh behind it has failed', async () => {
+    gdacsSays([quake]);
+    const first = await storms.getStormSnapshot();
+    later(21 * MIN);
+    gdacs.set(LIST_URL, 503);
+    expect(storms.stormSnapshotNow()).toEqual(first);   // answered before the failure is known
+    await settle();
+    const after = storms.stormSnapshotNow();
+    expect(after).toMatchObject({ active: false, updatedAt: first.updatedAt, refreshFailedAt: new Date(T0 + 21 * MIN).toISOString() });
+    expect(calls).toHaveLength(4);
+    later(1 * MIN);
+    storms.stormSnapshotNow();
+    expect(calls).toHaveLength(4);                // no new attempt within 2 minutes of a failure
+    later(2 * MIN);
+    storms.stormSnapshotNow();
+    expect(calls).toHaveLength(6);
+  });
+
+  it('never throws or rejects, even when GDACS fails outright', async () => {
+    gdacs.set(LIST_URL, new Error('socket hang up'));
+    gdacs.set(TC_URL, new Error('socket hang up'));
+    expect(() => storms.stormSnapshotNow()).not.toThrow();
+    await settle();
+    expect(storms.stormSnapshotNow()).toBeNull();
+  });
+});
+
 describe('the scheduled storm check', () => {
   it('waits for a slow refresh to finish before scheduling the next one', async () => {
     vi.useRealTimers();

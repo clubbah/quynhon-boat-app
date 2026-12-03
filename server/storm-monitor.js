@@ -92,15 +92,38 @@ function currentSnapshot() {
 
 // ── Public API ──
 
-// Snapshot for /api/storms, refreshed from GDACS when the cached one is older
-// than its TTL. See currentSnapshot() for what happens when a refresh fails.
-export async function getStormSnapshot() {
-  const now = Date.now();
+// Whether it is time to ask GDACS again: the cached snapshot is older than
+// its TTL (or there is none), and the last attempt did not just fail.
+function refreshDue(now = Date.now()) {
   const ttl = (stormCache.data && stormCache.data.active) ? ACTIVE_TTL_MS : CALM_TTL_MS;
-  if (stormCache.data && (now - stormCache.fetchedAt) < ttl) return currentSnapshot();
-  // A refresh just failed: do not make every visitor wait on GDACS again.
-  if (lastFailure && (now - lastFailure.at) < RETRY_AFTER_MS) return currentSnapshot();
+  if (stormCache.data && (now - stormCache.fetchedAt) < ttl) return false;
+  if (lastFailure && (now - lastFailure.at) < RETRY_AFTER_MS) return false;
+  return true;
+}
 
+// The snapshot, refreshed from GDACS first when a refresh is due. This waits
+// for GDACS, so it is for the poller only. See currentSnapshot() for what
+// happens when a refresh fails.
+export async function getStormSnapshot() {
+  if (!refreshDue()) return currentSnapshot();
+  return startRefresh();
+}
+
+/**
+ * What /api/storms answers: whatever snapshot is cached, at once. A visitor's
+ * request never waits on GDACS, which can take 45 s to answer or to time out.
+ * If a refresh is due it is started behind the answer, and whoever asks next
+ * gets the result. With no snapshot at all (just after a restart) this is
+ * null and the route answers 503, which the pages treat as "no reading".
+ */
+export function stormSnapshotNow() {
+  if (refreshDue()) startRefresh();
+  return currentSnapshot();
+}
+
+// Start a refresh, or join the one in progress. The promise never rejects: a
+// failure is recorded and the last good snapshot is what it resolves to.
+function startRefresh() {
   if (!inFlight) {
     inFlight = (async () => {
       try {
