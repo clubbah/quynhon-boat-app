@@ -39,6 +39,7 @@
 
 import { scoreSunset, sunsetForecast } from '../public/js/sunset.js';
 import { canBeLargest } from './vessel-class.js';
+import { recordStorms } from './storm-log.js';
 
 const QN_OFFSET_MS = 7 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -229,6 +230,9 @@ export function stormReading(snapshot, nowMs) {
   // The tracker could not refresh and is repeating its last good snapshot.
   // That reading was counted when it was fresh. It is not a new check.
   if (snapshot.refreshFailedAt) return null;
+  // GDACS has had nothing new on this storm for two days. The site shows it
+  // as an old reading, so it is not a check of today either.
+  if (snapshot.quietSince) return null;
   const at = Date.parse(snapshot.updatedAt);
   if (!Number.isFinite(at) || nowMs - at > STORM_FRESH_MS) return null;
   if (!snapshot.active || !snapshot.storm) return { level: 'none', name: null, km: null, wind: null };
@@ -304,8 +308,11 @@ export function createDailyLog(db, {
   function sample(t = now()) {
     const day = localDay(t);
 
-    const reading = stormReading(storm(), t);
+    const snapshot = storm();
+    const reading = stormReading(snapshot, t);
     if (reading) {
+      // The same usable reading also feeds the storm history (storm-log.js).
+      recordStorms(db, snapshot, t);
       ensureRow(day);
       const row = getRow(day);
       const merged = mergeStorm(

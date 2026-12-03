@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
-  <link rel="stylesheet" href="/css/style.css?v=32" />
+  <link rel="stylesheet" href="/css/style.css?v=33" />
 </head>
 <body>
 
@@ -35,7 +35,7 @@
     <div class="dateline-inner">
       <span class="dateline-date" id="dateline-date"></span>
       <span class="dateline-place" data-i18n="dateline_place">Quy Nh&#417;n, Vietnam</span>
-      <span class="dateline-live"><span class="dateline-dot"></span><span data-i18n="dateline_live">Live</span></span>
+      <span class="dateline-live" id="storm-live"><span class="dateline-dot"></span><span data-i18n="dateline_live">Live</span></span>
     </div>
   </div>
 
@@ -61,6 +61,7 @@
           <div class="storm-status-text">
             <span class="storm-status-title" id="storm-status-title" data-i18n="storm_checking">Checking for storms&hellip;</span>
             <span class="storm-status-desc" id="storm-status-desc"></span>
+            <span class="storm-status-age" id="storm-status-age"></span>
           </div>
         </div>
 
@@ -83,7 +84,7 @@
           <div class="legend-item"><span class="legend-line past"></span><span data-i18n="storm_leg_past">Past track</span></div>
           <div class="legend-item"><span class="legend-line forecast"></span><span data-i18n="storm_leg_forecast">Forecast path</span></div>
           <div class="legend-item"><span class="legend-swatch cone"></span><span data-i18n="storm_leg_cone">Wind impact zone</span></div>
-          <div class="legend-item"><span class="legend-mark storm">&#128168;</span><span data-i18n="storm_leg_now">Storm now</span></div>
+          <div class="legend-item"><span class="legend-mark storm">&#128168;</span><span id="storm-leg-now" data-i18n="storm_leg_now">Storm now</span></div>
           <div class="legend-item"><span class="legend-dot" style="background:#0d9488"></span><span data-i18n="storm_leg_qn">Quy Nh&#417;n</span></div>
         </div>
         <div class="storm-controls">
@@ -127,7 +128,7 @@
   </footer>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script type="module" src="/js/storm.js?v=12"></script>
+  <script type="module" src="/js/storm.js?v=13"></script>
   <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{});}</script>
 </body>
 </html>

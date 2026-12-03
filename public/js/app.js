@@ -1,6 +1,7 @@
 import { initMap, updateVesselMarker, showTrack, clearTrack, setSelectedMmsi, getSelectedMmsi, filterMarkersByType, setMapClickHandler, flyToVessel, recenterMap, highlightVessel, clearHighlight } from './map.js?v=2';
-import { showPanel, hidePanel, initPanel } from './vessel-card.js?v=7';
-import { t, getLocale, localPath, bindLangSwitcher, tType, tStatus } from './i18n.js?v=35';
+import { showPanel, hidePanel, initPanel } from './vessel-card.js?v=8';
+import { t, getLocale, localPath, bindLangSwitcher, tType, tStatus } from './i18n.js?v=36';
+import { bannerFreshness } from './storm-state.js?v=1';
 import { sunsetForecast, SUNSET_ICONS } from './sunset.js?v=2';
 import { flagSrc, getCountryName } from './vessel-icons.js?v=2';
 
@@ -8,6 +9,8 @@ import { flagSrc, getCountryName } from './vessel-icons.js?v=2';
 let vessels = {};
 let lastDataTime = 0;
 let lastStormData = null;   // latest /api/storms snapshot
+let lastStormDetail = '';   // the banner's "now" detail (ETA or "not heading here") for that snapshot
+let stormQuickRetries = 0;  // short re-asks made after a "no reading" answer (see fetchStorms)
 
 // Storm banner preview: /?storm=warning|watch|monitor renders a synthetic storm.
 // Declared up here so the boot block's fetchStorms() can read it (it would be in
@@ -15,6 +18,12 @@ let lastStormData = null;   // latest /api/storms snapshot
 const STORM_DEMO_LEVEL = (() => {
   const v = new URLSearchParams(location.search).get('storm');
   return ['warning', 'watch', 'monitor'].includes(v) ? v : null;
+})();
+// &age=240 makes the demo reading that many minutes old, to preview how the
+// banner treats a reading the tracker could not refresh.
+const STORM_DEMO_AGE = (() => {
+  const n = parseInt(new URLSearchParams(location.search).get('age'), 10);
+  return STORM_DEMO_LEVEL && n > 0 ? n : 0;
 })();
 
 // Escape AIS-supplied strings before they go into innerHTML. The server strips
@@ -563,11 +572,20 @@ async function fetchArchiveStats() {
 
 async function fetchStorms() {
   try {
-    const url = STORM_DEMO_LEVEL ? `/api/storms?demo=${STORM_DEMO_LEVEL}` : '/api/storms';
+    const url = STORM_DEMO_LEVEL
+      ? `/api/storms?demo=${STORM_DEMO_LEVEL}${STORM_DEMO_AGE ? `&age=${STORM_DEMO_AGE}` : ''}`
+      : '/api/storms';
     const res = await fetch(url);
-    // 503 means the server could not check. That is not "no storms": keep the
-    // banner as it is rather than hide it.
+    // 503 means the server has no reading, and it says so at once instead of
+    // waiting on its source. Just after a restart it has one within seconds,
+    // so with nothing shown yet, ask again shortly, a few times.
+    if (res.status === 503 && !lastStormData && !STORM_DEMO_LEVEL && stormQuickRetries < 3) {
+      stormQuickRetries++;
+      setTimeout(fetchStorms, 20 * 1000);
+    }
+    // No reading is not "no storms": keep the banner as it is rather than hide it.
     if (!res.ok) throw new Error(`storm data unavailable (HTTP ${res.status})`);
+    stormQuickRetries = 0;
     lastStormData = await res.json();
     renderStormBanner(lastStormData);
   } catch (err) {
@@ -613,12 +631,14 @@ function renderStormBanner(data) {
   } else if (th.etaHours != null) {
     detail = t('storm_banner_eta').replace('{eta}', stormEtaText(th.etaHours));
   }
-  setStormMetaText(detail);
+  lastStormDetail = detail;
+  setStormMetaText();
   document.getElementById('storm-banner-live-text').textContent = t('storm_banner_live');
   document.getElementById('storm-banner-cta').textContent = t('storm_banner_cta');
 
   // In preview mode, carry the demo level through to the /storms page.
-  banner.setAttribute('href', localPath('/storms') + (STORM_DEMO_LEVEL ? `?storm=${STORM_DEMO_LEVEL}` : ''));
+  banner.setAttribute('href', localPath('/storms')
+    + (STORM_DEMO_LEVEL ? `?storm=${STORM_DEMO_LEVEL}${STORM_DEMO_AGE ? `&age=${STORM_DEMO_AGE}` : ''}` : ''));
 
   banner.classList.remove('watch', 'monitor');
   if (level === 'watch') banner.classList.add('watch');
@@ -627,21 +647,32 @@ function renderStormBanner(data) {
   banner.setAttribute('aria-hidden', 'false');
 }
 
-function setStormMetaText(detail) {
+// The freshness line and the "now" detail (ETA, "not heading here"). The rules
+// for an old reading are in storm-state.js, shared with the server render: it
+// loses its "Live" label after an hour, and after 3 hours the line says the
+// tracker cannot check and the "now" detail is dropped.
+function setStormMetaText() {
+  const banner = document.getElementById('storm-banner');
   const freshEl = document.getElementById('storm-banner-fresh');
   const detailEl = document.getElementById('storm-banner-detail');
+  const fresh = bannerFreshness(lastStormData, { t, now: Date.now(), fmtWhen: stormWhenText });
   // Separators come from CSS (::before middots), so set clean text here.
-  if (freshEl) freshEl.textContent = lastStormData ? stormFreshText(lastStormData.updatedAt) : '';
-  if (detailEl) detailEl.textContent = detail || '';
+  if (freshEl) freshEl.textContent = fresh.text;
+  if (detailEl) detailEl.textContent = fresh.stale ? '' : (lastStormDetail || '');
+  if (banner) banner.classList.toggle('not-live', !fresh.live);
 }
 
-// Re-stamp the "updated X min ago" line every minute so the banner visibly stays
-// live between fetches.
+function stormWhenText(ms) {
+  const opts = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false };
+  try { return new Date(ms).toLocaleString(getLocale(), opts); } catch (e) { return new Date(ms).toLocaleString(undefined, opts); }
+}
+
+// Re-stamp the freshness line every minute so the banner keeps an honest age
+// between fetches, and when they fail.
 function tickStormFreshness() {
   const banner = document.getElementById('storm-banner');
   if (!banner || !banner.classList.contains('show') || !lastStormData) return;
-  const freshEl = document.getElementById('storm-banner-fresh');
-  if (freshEl) freshEl.textContent = stormFreshText(lastStormData.updatedAt);
+  setStormMetaText();
 }
 
 function stormCompass(bearing) {
@@ -649,14 +680,6 @@ function stormCompass(bearing) {
   const arr = t('storm_compass');
   const list = Array.isArray(arr) ? arr : ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   return list[Math.round(bearing / 45) % 8] || '';
-}
-
-function stormFreshText(updatedAt) {
-  if (!updatedAt) return '';
-  const min = Math.floor(Math.max(0, (Date.now() - new Date(updatedAt).getTime()) / 60000));
-  if (min < 1) return t('storm_banner_updated_now');
-  if (min < 60) return t('storm_banner_updated').replace('{n}', min);
-  return t('storm_banner_updated_hr').replace('{n}', Math.floor(min / 60));
 }
 
 function stormEtaText(h) {

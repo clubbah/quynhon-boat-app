@@ -66,6 +66,46 @@ basin that hits Vietnam (NOAA's hurricane center does NOT cover us).
   events (every hazard type), each with `iscurrent`. We filter to `eventtype === 'TC'`
   and not-`iscurrent:false`. This is what `GDACS_EVENTLIST` points at.
 
+**EVENTS4APP is capped at 100 events (found 2026-11-22).** It returns the 100 most
+recently updated events of every hazard type and ignores paging parameters. On a day
+with 75 wildfire rows it reached back only about 35 hours, and a cyclone GDACS still
+marked as current (AKVAN-26, Bay of Bengal) was missing from it, from Vietnam and from
+the production server alike. A storm in our basin could drop off the list between two
+advisories. So `listCandidates()` also asks `geteventlist/MAP?eventtype=TC`, which is
+every cyclone GDACS currently lists and nothing else. The parameter is `eventtype`,
+singular: `eventtypes` gives HTTP 400, which is probably why an earlier note here said
+MAP did not work from the server. It answers from the server in about 2 seconds.
+
+Rules built on the two lists:
+- A storm found in either list counts.
+- The cyclone list can honestly be empty, so an all clear needs both lists to have
+  answered with a well-formed body, and every cyclone in EVENTS4APP to be in the
+  cyclone list too. Otherwise the refresh fails and the last reading stays up.
+- GDACS keeps a storm listed for days after its last advisory (AKVAN-26 was still
+  `iscurrent` 2.9 days later). A storm with no update for 48 hours has gone quiet. It
+  is treated as over if it was no threat (monitor level), and also if it had already
+  passed: at its last advisory the nearest point of its path to Quy Nhon lay on the
+  track it had travelled, not on its forecast (`threat.approaching` is false). Only a
+  watch or warning that was still approaching is kept: the snapshot carries
+  `quietSince` (the last advisory time) and the pages show it as an old reading they
+  cannot vouch for. It goes away when GDACS marks it not current, drops it from both
+  lists, or a new advisory changes it.
+- The cyclone list sends each storm as many features. From Vietnam it had a Point,
+  track lines and wind polygons per storm (86 features for two storms); the server
+  got 33 features for the same two, and 86 again 17 minutes later, so the mix is not
+  stable. The position is taken from the Point. A storm with no Point is always
+  checked: its track is read and it is placed from that, then taken or left by the
+  basin test. Its track is not used to guess the position beforehand, because a
+  track starts where the storm formed.
+
+Other endpoints, checked on 2026-11-22:
+- `geteventlist/eventsbyarea?geometryArea=<WKT>&days=N` returns recent events inside
+  an area, with no cap. It took 2 seconds from Vietnam but 10 to 37 seconds from the
+  server, so it is not used.
+- `geteventlist/SEARCH?eventlist=TC` and `LATEST` return closed storms only, which
+  makes them the source for storm history (see `scripts/backfill-storms.js`), not for
+  the live check. An empty result comes back as HTTP 204 with no body.
+
 Per-event geometry comes from each event's `url.geometry`
 (`polygons/getgeometry?eventtype=TC&eventid=...&episodeid=...`), which DOES work
 from the server. GDACS geometry quirk: a storm often has only ONE `Point` feature
@@ -122,6 +162,15 @@ one endpoint for both the page and the banner.
 - Primary storm = smallest closest-approach distance. `others[]` holds the rest.
 - `threat` also carries `currentBearing` (compass direction of the storm's current
   position from Quy Nhon) for the banner headline, alongside `bearing` (to closest point).
+
+### Time limits and overlap
+Every request to GDACS has a time limit: 45 s for each of the two event lists (they
+are fetched side by side) and 20 s for a storm's track. The lists had 20 s until
+December 2026, when the production log showed 213 of 215 failed refreshes in a week
+were the list timing out, for two hours and more at a stretch on 27 and 28 November.
+A refresh cannot overlap the next one: the poller schedules its next run only after
+the current one has finished, and anything else that asks meanwhile (a visitor's
+`/api/storms` request) joins the refresh in progress.
 
 ### Refresh cadence (adaptive)
 The monitor polls GDACS every 30 min when the basin is clear and every 10 min while a
@@ -187,7 +236,7 @@ ssh root@5.78.191.155 "cd /opt/quynhon-boat-app && git pull origin master && pm2
   `public/sw.js` PRECACHE_URLS, and bump `CACHE_NAME`.
 
 ### Current asset versions (keep in sync)
-- app.js?v=40, storm.js?v=12, style.css?v=32, i18n.js?v=35, i18n-data.js?v=35 (imported by i18n.js), vessel-card.js?v=7, map.js?v=2, sunset.js?v=2, vessel-icons.js?v=2, trends-view.js?v=1. sw.js CACHE_NAME=qnl-v49
+- app.js?v=41, storm.js?v=13, storm-state.js?v=1, style.css?v=33, i18n.js?v=36, i18n-data.js?v=36 (imported by i18n.js), vessel-card.js?v=8, map.js?v=2, sunset.js?v=2, vessel-icons.js?v=2, trends-view.js?v=1. sw.js CACHE_NAME=qnl-v50
 - Every module import carries a `?v=`; bump it everywhere a file is imported.
 - Since Phase 2 the storm page template is `server/views/storm.html`, rendered by
   `server/render.js` (status, meta grid and local weather are in the HTML), and the

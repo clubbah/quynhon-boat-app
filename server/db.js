@@ -148,6 +148,24 @@ export function createDb(path = './vessels.db') {
       source TEXT,
       fetched_at TEXT
     );
+
+    -- Storm history: one row per tropical cyclone, keyed by its GDACS event
+    -- id. Written by storm-log.js, from the live tracker and from GDACS's
+    -- archive. nearest_km is the nearest the storm's centre came to Quy Nhon.
+    CREATE TABLE IF NOT EXISTS storm_log (
+      eventid INTEGER PRIMARY KEY,
+      name TEXT,
+      first_at TEXT,
+      last_at TEXT,
+      nearest_km INTEGER,
+      nearest_at TEXT,
+      peak_wind_kmh INTEGER,
+      alertlevel TEXT,
+      max_level TEXT,
+      readings INTEGER NOT NULL DEFAULT 0,
+      source TEXT,
+      updated_at TEXT
+    );
   `);
 
   return db;

@@ -18,7 +18,7 @@
  * the banner is a pure function of the latest GDACS data.
  */
 
-import { haversine, bearingTo } from './geo.js';
+import { haversine, bearingTo, segmentKm } from './geo.js';
 
 // Quy Nhon — same point the threat distance is measured to (matches map.js center).
 const QUY_NHON = { lat: 13.77, lng: 109.22 };
@@ -34,6 +34,28 @@ const GDACS_EVENTLIST = 'https://www.gdacs.org/gdacsapi/api/events/geteventlist/
 // Atlantic / East-Pacific systems we never need to fetch geometry for.
 const BASIN = { minLng: 99, maxLng: 170, minLat: -5, maxLat: 45 };
 
+// Every cyclone GDACS currently lists, worldwide (see listCandidates). The
+// parameter is "eventtype", singular: "eventtypes" gives HTTP 400.
+const GDACS_TC_LIST = 'https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtype=TC';
+
+// GDACS keeps a storm listed as current for days after its last advisory (one
+// was still listed 2.9 days later), and a real storm near Vietnam gets an
+// advisory every 6 hours. So a storm with no update for this long has gone
+// quiet: it has dissipated, or GDACS has stopped updating it, and the data
+// cannot tell those apart. What happens next depends on what it was:
+//   - no threat to Quy Nhon (monitor level): it is treated as over.
+//   - already past: at its last advisory the nearest point of its path to
+//     Quy Nhon lay on the track it had travelled, not on its forecast. It had
+//     come as close as it was going to and was moving away, so it is treated
+//     as over, whatever its level. Without this, every storm that passes
+//     nearby would leave the page saying it cannot check for days afterwards.
+//   - a watch or a warning that was still approaching: it is kept, marked
+//     quiet with its last update time, and the pages show it as an old
+//     reading they cannot vouch for (see storm-state.js). A threat must not
+//     disappear by going silent. It goes away when GDACS marks it not
+//     current, drops it from both lists, or a fresh advisory changes it.
+const STORM_QUIET_AFTER_MS = 48 * 60 * 60 * 1000;
+
 // Refresh fast while a storm is active so the home banner reads as live, and
 // relax when the basin is clear to stay light on the GDACS API.
 const ACTIVE_TTL_MS = 8 * 60 * 1000;        // serve cached data for 8 min during a storm
@@ -44,7 +66,14 @@ const FIRST_RUN_DELAY_MS = 15 * 1000;       // warm the cache shortly after boot
 
 const RETRY_AFTER_MS = 2 * 60 * 1000;       // after a failed refresh, wait before asking GDACS again
 const RETRY_INTERVAL_MS = 5 * 60 * 1000;    // the poller's own retry while refreshes are failing
-const FETCH_TIMEOUT_MS = 20 * 1000;         // a hung GDACS connection must not hold a refresh open
+// A hung GDACS connection must not hold a refresh open, so every request has
+// a time limit. The two event lists get longer than a storm's track: in
+// production from 26 Nov to 3 Dec 2026, 213 of 215 failed refreshes were the
+// list timing out at 20 s, with stretches of two hours and more on 27 and 28
+// Nov where every retry did. The lists are fetched side by side, so the list
+// phase takes 45 s at worst, well inside the 2-minute gap before a retry.
+const LIST_TIMEOUT_MS = 45 * 1000;
+const TRACK_TIMEOUT_MS = 20 * 1000;
 
 let stormCache = { data: null, fetchedAt: 0 };
 let lastFailure = null;   // { at, message } while the most recent refresh attempt failed
@@ -63,15 +92,38 @@ function currentSnapshot() {
 
 // ── Public API ──
 
-// Snapshot for /api/storms, refreshed from GDACS when the cached one is older
-// than its TTL. See currentSnapshot() for what happens when a refresh fails.
-export async function getStormSnapshot() {
-  const now = Date.now();
+// Whether it is time to ask GDACS again: the cached snapshot is older than
+// its TTL (or there is none), and the last attempt did not just fail.
+function refreshDue(now = Date.now()) {
   const ttl = (stormCache.data && stormCache.data.active) ? ACTIVE_TTL_MS : CALM_TTL_MS;
-  if (stormCache.data && (now - stormCache.fetchedAt) < ttl) return currentSnapshot();
-  // A refresh just failed: do not make every visitor wait on GDACS again.
-  if (lastFailure && (now - lastFailure.at) < RETRY_AFTER_MS) return currentSnapshot();
+  if (stormCache.data && (now - stormCache.fetchedAt) < ttl) return false;
+  if (lastFailure && (now - lastFailure.at) < RETRY_AFTER_MS) return false;
+  return true;
+}
 
+// The snapshot, refreshed from GDACS first when a refresh is due. This waits
+// for GDACS, so it is for the poller only. See currentSnapshot() for what
+// happens when a refresh fails.
+export async function getStormSnapshot() {
+  if (!refreshDue()) return currentSnapshot();
+  return startRefresh();
+}
+
+/**
+ * What /api/storms answers: whatever snapshot is cached, at once. A visitor's
+ * request never waits on GDACS, which can take 45 s to answer or to time out.
+ * If a refresh is due it is started behind the answer, and whoever asks next
+ * gets the result. With no snapshot at all (just after a restart) this is
+ * null and the route answers 503, which the pages treat as "no reading".
+ */
+export function stormSnapshotNow() {
+  if (refreshDue()) startRefresh();
+  return currentSnapshot();
+}
+
+// Start a refresh, or join the one in progress. The promise never rejects: a
+// failure is recorded and the last good snapshot is what it resolves to.
+function startRefresh() {
   if (!inFlight) {
     inFlight = (async () => {
       try {
@@ -102,7 +154,11 @@ export function startStormMonitor() {
     `Refresh every ${ACTIVE_INTERVAL_MS / 60000} min while active, ` +
     `${CALM_INTERVAL_MS / 60000} min when clear.`);
   // Self-rescheduling loop: poll often while a storm is active so the banner
-  // stays live, and back off when the basin is clear.
+  // stays live, and back off when the basin is clear. The next run is only
+  // scheduled once this one has finished, so a slow refresh can never overlap
+  // the next scheduled one, however long GDACS takes. A visitor's request that
+  // arrives meanwhile joins the refresh in progress (inFlight) and does not
+  // start another.
   const run = async () => {
     let active = false;
     let failing = false;
@@ -130,27 +186,115 @@ export function startStormMonitor() {
 
 // ── Snapshot builder ──
 
+/**
+ * Tropical cyclones GDACS lists in our basin, from two lists.
+ *
+ * EVENTS4APP alone is not enough. It is a hard cap of the 100 most recently
+ * updated events of every hazard type, and it ignores paging parameters. On
+ * 2026-11-22 it reached back only about 35 hours, because 75 of the 100 rows
+ * were daily wildfire batches, and a cyclone GDACS still marked as current
+ * (AKVAN-26, Bay of Bengal) was already missing from it, seen from Vietnam
+ * and from the production server alike. On a busy wildfire day a storm in
+ * our basin could drop off between two advisories, and the tracker would
+ * read that as no storm.
+ *
+ * The second list, MAP?eventtype=TC, is every cyclone GDACS currently lists
+ * and nothing else. It answers from the server in about 2 seconds. (A third
+ * candidate, eventsbyarea, took 10 to 37 seconds from the server and was
+ * dropped.)
+ *
+ * A storm found in either list counts. An all clear needs more than that,
+ * because the cyclone list can honestly be empty in a quiet season, so an
+ * empty answer cannot be told from a broken one by looking at it alone:
+ *   - both lists answered with a well-formed body, and
+ *   - every cyclone the capped list has is also in the cyclone list. If one
+ *     is missing there, the cyclone list is incomplete and proves nothing.
+ * Otherwise the refresh fails and the last good reading stays up.
+ */
+async function listCandidates(now = Date.now()) {
+  const [app, tc] = await Promise.allSettled([
+    fetchJson(GDACS_EVENTLIST, LIST_TIMEOUT_MS),
+    fetchJson(GDACS_TC_LIST, LIST_TIMEOUT_MS),
+  ]);
+  const problems = [];
+  const read = (name, result, mayBeEmpty) => {
+    if (result.status !== 'fulfilled') { problems.push(`${name}: ${result.reason?.message || result.reason}`); return null; }
+    const list = result.value;
+    // EVENTS4APP lists every active event of every hazard type (earthquakes,
+    // floods, droughts), so in practice it is never empty: a body with no
+    // events is a broken response.
+    if (!list || !Array.isArray(list.features) || (!mayBeEmpty && list.features.length === 0)) {
+      problems.push(`${name}: empty or malformed`);
+      return null;
+    }
+    return parseEventList(list);
+  };
+  const fromApp = read('GDACS event list', app, false);
+  const fromTc = read('GDACS cyclone list', tc, true);
+
+  if (fromApp && fromTc) {
+    const inTc = new Set(fromTc.map((e) => e.eventid));
+    const missing = fromApp.filter((e) => !inTc.has(e.eventid)).map((e) => e.name);
+    if (missing.length) problems.push(`GDACS cyclone list is incomplete, it lacks ${missing.join(', ')}`);
+  }
+
+  const byId = new Map();
+  for (const ev of [...(fromApp || []), ...(fromTc || [])]) {
+    const seen = byId.get(ev.eventid);
+    // Keep the newer episode, and never lose a position the other list had.
+    if (!seen) { byId.set(ev.eventid, ev); continue; }
+    const newer = (ev.episodeid ?? -1) > (seen.episodeid ?? -1) ? ev : seen;
+    const older = newer === ev ? seen : ev;
+    byId.set(ev.eventid, { ...newer, lng: newer.lng ?? older.lng, lat: newer.lat ?? older.lat, lastUpdate: newer.lastUpdate ?? older.lastUpdate });
+  }
+
+  // A storm the lists give no point for cannot be placed yet. It is always a
+  // candidate, and is taken or left once its track has been read and its
+  // position is known (see buildSnapshot). Guessing from the first vertex of
+  // its track would not do: a track starts where the storm formed, which can
+  // be thousands of km from where it is now.
+  const candidates = [...byId.values()]
+    .filter((e) => e.lng == null || e.lat == null || inBasin(e.lng, e.lat))
+    .map((e) => ({ ...e, quiet: isQuiet(e, now), unplaced: e.lng == null || e.lat == null }));
+  if (!candidates.length && problems.length) throw new Error(problems.join('; '));
+  if (problems.length) console.warn('[Storm] a storm list had a problem, carrying on with what was found:', problems.join('; '));
+  return { candidates, problems };
+}
+
+// GDACS times are UTC written without a marker ("2026-11-19T18:00:00").
+function gdacsTime(s) {
+  if (typeof s !== 'string' || !s) return NaN;
+  return Date.parse(/(Z|[+-]\d{2}:?\d{2})$/.test(s) ? s : `${s}Z`);
+}
+
+// No GDACS update for two days. A storm with no usable time is not quiet:
+// when in doubt, treat it as live.
+function isQuiet(ev, now) {
+  const at = gdacsTime(ev.lastUpdate);
+  return Number.isFinite(at) && now - at > STORM_QUIET_AFTER_MS;
+}
+
 // Throws whenever the answer would be incomplete. Only two things may come
 // back: "GDACS lists no tropical cyclone in our basin" (emptySnapshot), or
 // every storm in the basin, loaded.
 async function buildSnapshot() {
-  const list = await fetchJson(GDACS_EVENTLIST);
-  // EVENTS4APP lists every active GDACS event of every hazard type
-  // (earthquakes, floods, droughts), so in practice it is never empty. A body
-  // with no events is a broken response, not a calm ocean.
-  if (!list || !Array.isArray(list.features) || list.features.length === 0) {
-    throw new Error('GDACS event list came back empty or malformed');
-  }
-  const candidates = parseEventList(list).filter((e) => inBasin(e.lng, e.lat));
+  const { candidates, problems } = await listCandidates();
   if (!candidates.length) return emptySnapshot();
 
-  const storms = [];
+  const loaded = [];
   const failed = [];
   for (const ev of candidates) {
     try {
       const storm = normalizeStorm(ev, await fetchJson(ev.geometryUrl));
-      if (storm) storms.push(storm);
-      else failed.push(ev.name);
+      // A storm the lists gave no point for is placed from its track, and
+      // left out here if that puts it in another ocean.
+      if (storm && ev.unplaced && !inBasin(storm.current.lng, storm.current.lat)) continue;
+      if (storm) {
+        const at = gdacsTime(ev.lastUpdate);
+        storm.lastUpdateAt = Number.isFinite(at) ? new Date(at).toISOString() : null;
+        if (ev.quiet) storm.quiet = true;
+        loaded.push(storm);
+      } else failed.push(ev.name);
     } catch (err) {
       failed.push(ev.name);
       console.warn('[Storm] geometry fetch failed for', ev.name, '-', err.message);
@@ -166,15 +310,27 @@ async function buildSnapshot() {
     throw new Error(`could not load ${failed.length} of ${candidates.length} storms in the basin: ${failed.join(', ')}`);
   }
 
+  // A storm that has gone quiet (see STORM_QUIET_AFTER_MS) stays only if it
+  // was a watch or a warning and was still approaching at its last advisory.
+  const storms = loaded.filter((s) => !s.quiet
+    || ((s.threat.level === 'watch' || s.threat.level === 'warning') && s.threat.approaching));
+  if (!storms.length) {
+    // Calling it all clear still needs both lists to have answered properly.
+    if (problems.length) throw new Error(problems.join('; '));
+    return emptySnapshot();
+  }
+
   // The most threatening storm is the one whose track gets closest to Quy Nhon.
   storms.sort((a, b) => (a.threat.distanceKm ?? 1e9) - (b.threat.distanceKm ?? 1e9));
   const primary = storms[0];
+  // The page shows the primary storm only. The rest are listed with enough
+  // for the storm history (storm-log.js) to record them too.
   const others = storms.slice(1).map((s) => ({
-    name: s.name, alertlevel: s.alertlevel, category: s.category,
-    distanceKm: s.threat.distanceKm,
+    eventid: s.eventid, name: s.name, alertlevel: s.alertlevel, category: s.category, windKmh: s.windKmh,
+    distanceKm: s.threat.distanceKm, currentDistanceKm: s.threat.currentDistanceKm, level: s.threat.level,
   }));
 
-  return {
+  const snapshot = {
     active: true,
     updatedAt: new Date().toISOString(),
     quyNhon: QUY_NHON,
@@ -182,6 +338,11 @@ async function buildSnapshot() {
     storm: primary,
     others,
   };
+  // The storm on the page has gone quiet: this reading is as old as GDACS's
+  // last word on it, however recently it was fetched. The pages date it from
+  // here (storm-state.js) and the daily record does not count it as a check.
+  if (primary.quiet && primary.lastUpdateAt) snapshot.quietSince = primary.lastUpdateAt;
+  return snapshot;
 }
 
 function emptySnapshot() {
@@ -217,7 +378,21 @@ const DEMO_STORMS = {
   },
 };
 
-export function buildDemoSnapshot(level) {
+// `ageMin` makes the demo reading that many minutes old and marks it as one
+// the tracker could not refresh, to preview how the pages treat an old
+// reading (/storms?storm=warning&age=240). 'clear' is a demo all clear, which
+// only makes sense together with an age.
+export function buildDemoSnapshot(level, { ageMin = 0, now = Date.now() } = {}) {
+  const age = Number.isFinite(ageMin) && ageMin > 0 ? Math.min(ageMin, 30 * 24 * 60) : 0;
+  const stamp = age
+    ? { updatedAt: new Date(now - age * 60000).toISOString(), refreshFailedAt: new Date(now).toISOString() }
+    : { updatedAt: new Date(now).toISOString() };
+  if (level === 'clear') return { ...emptySnapshot(), demo: true, ...stamp };
+  const snapshot = demoStorm(level);
+  return snapshot && { ...snapshot, ...stamp };
+}
+
+function demoStorm(level) {
   const d = DEMO_STORMS[level];
   if (!d) return null;
   const geom = synthGeometry(d.currentDistanceKm, d.currentBearing, d.closestKm);
@@ -322,10 +497,15 @@ export function parseEventList(fc) {
       alertscore: p.alertscore ?? null,
       geometryUrl: (p.url && p.url.geometry) || buildGeometryUrl(id, p.episodeid),
       affectedCountries: parseCountries(p),
+      // Stay null when the list sends no point for the storm (the cyclone
+      // list sends each storm as many features and their mix is not stable).
       lng: null, lat: null,
+      lastUpdate: null,
     };
 
     if (rec.lng == null && lng != null) { rec.lng = lng; rec.lat = lat; }
+    // The time of the storm's last GDACS update, the latest across its features.
+    if (p.todate && (!rec.lastUpdate || String(p.todate) > String(rec.lastUpdate))) rec.lastUpdate = p.todate;
     // Prefer the most recent episode's geometry link.
     if (p.episodeid != null && p.episodeid >= (rec.episodeid ?? -1)) {
       rec.episodeid = p.episodeid;
@@ -430,6 +610,7 @@ export function normalizeStorm(ev, geom) {
   const lastWithWind = [...observed].reverse().find((pt) => pt.wind != null);
   const currentWind = lastWithWind ? lastWithWind.wind : maxWind(positions);
   const threat = computeThreat(positions, current, ev);
+  threat.approaching = stillApproaching(geom);
 
   return {
     eventid: ev.eventid,
@@ -445,6 +626,40 @@ export function normalizeStorm(ev, geom) {
     points: featureCollection(pointFeats),
     threat,
   };
+}
+
+/**
+ * Whether, at this advisory, the storm's nearest point to Quy Nhon was still
+ * ahead of it: on its forecast track, not on the track it had travelled.
+ *
+ * Only the track lines are used. GDACS flags each one as forecast or not,
+ * while its wind polygons carry no such flag and their dates say nothing
+ * once an advisory is old. The forecast has to come at least 1 km nearer
+ * than the storm has already been: a forecast line starts where the
+ * travelled track ends, so for a storm moving away the two distances are
+ * equal, and the margin keeps rounding from deciding it.
+ */
+export function stillApproaching(geom) {
+  let travelled = Infinity;
+  let forecast = Infinity;
+  const isPt = (c) => Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1]);
+  for (const f of (geom && geom.features) || []) {
+    const g = f.geometry;
+    if (!g || !g.coordinates) continue;
+    const ahead = f.properties && (f.properties.forecast === true || f.properties.forecast === 'true');
+    let km = Infinity;
+    if (g.type === 'Point' && isPt(g.coordinates)) {
+      km = haversine(QUY_NHON.lat, QUY_NHON.lng, g.coordinates[1], g.coordinates[0]);
+    } else if (g.type === 'LineString' || g.type === 'MultiLineString') {
+      for (const line of (g.type === 'LineString' ? [g.coordinates] : g.coordinates)) {
+        const pts = (line || []).filter(isPt);
+        if (pts.length === 1) km = Math.min(km, segmentKm(QUY_NHON.lat, QUY_NHON.lng, pts[0], pts[0]));
+        for (let i = 1; i < pts.length; i++) km = Math.min(km, segmentKm(QUY_NHON.lat, QUY_NHON.lng, pts[i - 1], pts[i]));
+      }
+    } else continue;
+    if (ahead) forecast = Math.min(forecast, km); else travelled = Math.min(travelled, km);
+  }
+  return forecast < travelled - 1;
 }
 
 // Closest approach of the whole track to Quy Nhon, plus ETA from the nearest
@@ -591,8 +806,10 @@ function centroid(g) {
   return n ? { lng: sx / n, lat: sy / n } : null;
 }
 
-async function fetchJson(url) {
-  const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+async function fetchJson(url, timeoutMs = TRACK_TIMEOUT_MS) {
+  const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs) });
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+  // GDACS answers 204 with no body when a list has nothing in it.
+  if (res.status === 204) return { type: 'FeatureCollection', features: [] };
   return res.json();
 }

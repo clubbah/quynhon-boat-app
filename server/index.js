@@ -12,7 +12,7 @@ import { connectAisStream } from './ais-client.js';
 import { parseAisCatcherMessage, isWithinBounds, isNonVesselMmsi, QN_BOUNDS } from './ais-parser.js';
 import { startCleanup } from './cleanup.js';
 import { startHealthMonitor, getHealthSnapshot } from './health-monitor.js';
-import { startStormMonitor, getStormSnapshot, peekStormSnapshot, buildDemoSnapshot } from './storm-monitor.js';
+import { startStormMonitor, stormSnapshotNow, peekStormSnapshot, buildDemoSnapshot } from './storm-monitor.js';
 import { canonicalRedirect } from './canonical.js';
 import { isFishingGear, isRestricted, withClass } from './vessel-class.js';
 import { createVisitTracker } from './visits.js';
@@ -282,14 +282,18 @@ app.get('/api/weather', async (req, res) => {
 // Active tropical cyclones near Quy Nhon (cached, refreshed by the storm monitor).
 // ?demo=warning|watch|monitor returns a synthetic storm for previewing the banner
 // and map when nothing is live — it bypasses the cache and never affects real data.
-app.get('/api/storms', async (req, res) => {
+app.get('/api/storms', (req, res) => {
   const demo = req.query.demo;
   if (demo) {
-    const sample = buildDemoSnapshot(String(demo));
+    // demo=unavailable answers the way the route does when there is no reading.
+    if (demo === 'unavailable') return res.status(503).json({ error: 'Storm data unavailable', demo: true });
+    const sample = buildDemoSnapshot(String(demo), { ageMin: parseInt(req.query.age, 10) });
     if (sample) return res.json(sample);
     return res.status(400).json({ error: 'Unknown demo level' });
   }
-  const data = await getStormSnapshot();
+  // Answered from the cached snapshot at once. A refresh that is due starts
+  // behind the answer: a visitor never waits on GDACS (see storm-monitor.js).
+  const data = stormSnapshotNow();
   if (data) {
     res.json(data);
   } else {
