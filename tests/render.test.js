@@ -92,7 +92,7 @@ describe('page head', () => {
         for (const l of LANGS) expect(head).toContain(`hreflang="${l}" href="${urlFor(page, l)}"`);
         expect(head).toContain(`hreflang="x-default" href="${urlFor(page, 'en')}"`);
         expect(head).toContain(`<meta property="og:url" content="${urlFor(page, lang)}">`);
-        expect(head).toContain('og:image" content="https://quynhonlife.com/img/og-image.png"');
+        expect(head).toContain('og:image" content="https://quynhonlife.com/img/og-image.png?v=2"');
       }
     }
   });

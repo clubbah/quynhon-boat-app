@@ -37,7 +37,7 @@ import { PAGES, LANGS, pathFor, urlFor, localizeLinks } from './routes.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const VIEWS_DIR = path.join(__dirname, 'views');
 const TZ = 'Asia/Ho_Chi_Minh';
-const OG_IMAGE = 'https://quynhonlife.com/img/og-image.png';
+const OG_IMAGE = 'https://quynhonlife.com/img/og-image.png?v=2';
 const OG_LOCALES = { en: 'en_US', vi: 'vi_VN', ko: 'ko_KR', zh: 'zh_CN', ja: 'ja_JP' };
 
 // ── Small HTML helpers ──
