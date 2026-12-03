@@ -31,6 +31,9 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(40px,min(
 body.demo .demo-flag{display:block}
 @media (max-width:860px){.demo-flag{top:136px;left:16px;right:auto;max-width:calc(100vw - 76px)}}
 .hero-foot .credit{opacity:.9}
+/* the strip at the bottom wraps to two rows on a phone: keep the text above it clear of it, whatever its height (--foot-h is measured in the script) */
+.hero-copy{bottom:calc(var(--foot-h,52px) + clamp(16px,3vh,36px))}
+@media (max-width:520px){.actions .btn{flex:1 1 auto;white-space:nowrap}}
 /* on a short phone the storm numbers need more room than the screen has, so the first screen grows */
 @media (max-width:860px){.hero-wrap{min-height:820px}.nums{gap:12px 22px}}
 /* markers */
@@ -195,6 +198,10 @@ body.demo .demo-flag{display:block}
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script type="module">
 import { KEY, QN, reduced, $, el, clamp, skyNow, paintBase, initChrome, getJSON, qnTime, compass, compassWord, wavePath } from '/next/core.js?v=1';
+
+// The bottom strip's height decides where the hero text ends (see --foot-h in the CSS).
+{ const foot = document.querySelector('.hero-foot'), hero = $('#hero');
+  new ResizeObserver(() => hero.style.setProperty('--foot-h', foot.offsetHeight + 'px')).observe(foot); }
 
 const HEX = { none: '#54e0a0', monitor: '#57c7ff', watch: '#f6b73c', warning: '#ff6b4a', unknown: '#d5dde0' };
 const TAG = { none: 'All clear', monitor: 'Tracking', watch: 'Watch', warning: 'Warning', unknown: 'No answer' };
