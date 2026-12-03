@@ -455,31 +455,17 @@ function spotI18nScript(lang) {
   return `<script>window.SPOT_I18N = ${json};</script>`;
 }
 
-// ── Redesigned home page (server/views/home.html) ──
-// Shown only at the hidden test addresses /next-home, /vi/next-home and so on
-// until it replaces the home page: noindex, no analytics, no canonical, and
-// the language links stay on the test addresses.
+// ── Home page (server/views/home.html) ──
 
-export const PREVIEW_PATH = 'next-home';
-export const previewPath = (lang) => (lang === 'en' ? '/' : `/${lang}/`) + PREVIEW_PATH;
-
-function previewHead(lang) {
-  const t = (k) => escapeHtml(translate(lang, k));
-  return [
-    '<meta name="robots" content="noindex, nofollow">',
-    `<title>${t('meta_home_title')}</title>`,
-    `<meta name="description" content="${t('meta_home_desc')}">`,
-  ].map((l) => '  ' + l).join('\n');
-}
-
-function previewLangs(lang) {
-  return LANGUAGES.map((l) => `<a href="${previewPath(l.code)}" hreflang="${l.code}" lang="${l.code}" data-lang="${l.code}" title="${escapeHtml(l.label)}"`
+// The home page's language switcher is text codes (EN VI KO ZH JA), not flags.
+function codeSwitcher(page, lang) {
+  return LANGUAGES.map((l) => `<a href="${pathFor(page, l.code)}" hreflang="${l.code}" lang="${l.code}" data-lang="${l.code}" title="${escapeHtml(l.label)}"`
     + `${l.code === lang ? ' aria-current="page"' : ''}>${l.code.toUpperCase()}</a>`).join('');
 }
 
 const styleAttr = (html, id, css) => editOpenTag(html, id, (tag) => setAttr(tag, 'style', css));
 
-function fillHomeNext(html, lang, data, now) {
+function fillHome(html, lang, data, now) {
   const tr = { lang, locale: LOCALES[lang], t: (k) => translate(lang, k), tType: (l) => typeFor(lang, l) };
   const { stats, weather, pulse, archive, storm, fleet } = data;
   const nowMs = new Date(now).getTime();
@@ -546,20 +532,6 @@ function fillHomeNext(html, lang, data, now) {
   return html;
 }
 
-function renderHomeNext(lang, data, now, template) {
-  let html = template ?? loadView('home.html');
-  html = html.replace(/<html lang="[^"]*"/, `<html lang="${lang}"`);
-  html = applyI18n(html, lang);
-  html = fillHomeNext(html, lang, data, now);
-  // Hidden test page: no analytics, and not indexed.
-  html = html.replace(/ *<!-- Analytics -->\n(?: *<script[^\n]*<\/script>\n){2}/, '');
-  html = html.replace(/ *<meta name="robots" content="index, follow">\n/, '');
-  html = localizeLinks(html, lang);
-  html = html.replace(/ *<!--@head[^>]*-->/, previewHead(lang));
-  html = html.replace('<!--@langs-->', previewLangs(lang));
-  return { html, complete: !!(data.weather?.weather?.current && data.stats) };
-}
-
 // ── Templates ──
 
 const templateCache = new Map();
@@ -575,7 +547,6 @@ export function loadView(file) {
  * fall back to a placeholder.
  */
 export function renderPage(page, lang, data = {}, { now = new Date(), template } = {}) {
-  if (page === PREVIEW_PATH) return renderHomeNext(lang, data, now, template);
   let html = template ?? loadView(PAGES[page].view);
   html = html.replace(/<html lang="[^"]*"/, `<html lang="${lang}"`);
   html = applyI18n(html, lang);
@@ -583,12 +554,9 @@ export function renderPage(page, lang, data = {}, { now = new Date(), template }
 
   let complete = true;
   if (page === 'home') {
-    html = fillWeatherBar(html, lang, data.weather);
-    html = fillSunset(html, lang, data.weather, now);
-    html = fillPortStats(html, lang, data.stats);
-    html = fillPortPulse(html, lang, data.pulse, data.archive, now);
+    html = fillHome(html, lang, data, now);
+    // The warning banner shows only for a storm that is a real threat.
     html = fillStormBanner(html, lang, data.storm, now);
-    // The storm banner is simply hidden without data, so it does not count here.
     complete = !!(data.weather?.weather?.current && data.stats);
   } else if (page === 'storms') {
     html = fillStormPage(html, lang, data.storm, data.weather, now);
@@ -603,7 +571,7 @@ export function renderPage(page, lang, data = {}, { now = new Date(), template }
   // Links first, so the switcher's English link ("/") is not prefixed.
   html = localizeLinks(html, lang);
   html = html.replace(/ *<!--@head[^>]*-->/, headTags(page, lang));
-  html = html.replace('<!--@langs-->', langSwitcher(page, lang));
+  html = html.replace('<!--@langs-->', page === 'home' ? codeSwitcher(page, lang) : langSwitcher(page, lang));
   return { html, complete };
 }
 
@@ -617,11 +585,10 @@ export function renderPage(page, lang, data = {}, { now = new Date(), template }
 export function createPageRenderer(sources, { ttlMs = 60 * 1000, incompleteTtlMs = 5 * 1000, now = () => new Date() } = {}) {
   const cache = new Map();
   const NEEDS = {
-    home: ['stats', 'pulse', 'archive', 'weather', 'storm'],
+    home: ['stats', 'pulse', 'archive', 'weather', 'storm', 'fleet'],
     storms: ['storm', 'weather'],
     trends: ['trends'],
     spot: [],
-    [PREVIEW_PATH]: ['stats', 'pulse', 'archive', 'weather', 'storm', 'fleet'],
   };
 
   function gather(page) {

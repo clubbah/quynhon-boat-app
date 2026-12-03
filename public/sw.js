@@ -1,15 +1,16 @@
-const CACHE_NAME = 'qnl-v51';
+const CACHE_NAME = 'qnl-v52';
 const PRECACHE_URLS = [
   '/',
   '/spot',
   '/storms',
   '/css/style.css?v=33',
-  '/js/app.js?v=42',
+  '/css/home.css?v=3',
+  '/js/home.js?v=3',
+  '/js/home-view.js?v=1',
   '/js/storm.js?v=14',
   '/js/storm-state.js?v=1',
   '/js/i18n.js?v=37',
   '/js/i18n-data.js?v=37',
-  '/js/map.js?v=2',
   '/js/sunset.js?v=2',
   '/js/vessel-card.js?v=9',
   '/js/vessel-icons.js?v=2',

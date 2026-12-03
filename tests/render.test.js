@@ -27,7 +27,14 @@ const stats = {
     { mmsi: 412000001, name: '<script>alert(1)</script>', vessel_type_label: 'Tanker', flag_country: 'SG', speed: 0, nav_status_label: 'At Anchor', destination: 'X&Y', updated_at: '2026-11-20T07:55:00Z' },
   ],
 };
-const pulse = [{ mmsi: 574000222, name: 'TAN CANG 01', event: 'arrival', vessel_type_label: 'Cargo', flag_country: 'VN', timestamp: '2026-11-20T07:30:00Z' }];
+const pulse = [
+  { mmsi: 574000222, name: 'TAN CANG 01', event: 'arrival', vessel_type_label: 'Cargo', flag_country: 'VN', timestamp: '2026-11-20T07:30:00Z' },
+  { mmsi: 412000001, name: '<script>alert(1)</script>', event: 'departure', vessel_type_label: 'Tanker', flag_country: 'SG', timestamp: '2026-11-20T07:20:00Z' },
+];
+const fleet = [
+  { mmsi: 574000111, name: 'HAI PHONG STAR', imo: '9123456', length: 199, width: 32, lat: 13.75, lng: 109.25, flag_country: 'VN', vessel_type_label: 'Cargo', updated_at: '2026-11-20T07:58:00Z' },
+  { mmsi: 412000002, name: 'X&Y', imo: '9234567', length: 120, width: 20, lat: 13.76, lng: 109.26, flag_country: 'SG', vessel_type_label: 'Tanker', updated_at: '2026-11-20T07:57:00Z' },
+];
 const archive = { totalUnique: 1855 };
 const stormClear = { active: false, updatedAt: '2026-11-20T07:50:00Z' };
 const stormWarning = {
@@ -43,7 +50,7 @@ const trends = {
   frequent: [{ mmsi: 3, name: 'FREQUENT ONE', flag_country: 'VN', vessel_type_label: 'Cargo', visit_count: 40 }],
   largest: [{ mmsi: 4, name: 'BIG ONE', length: 300, width: 48, flag_country: 'PA', vessel_type_label: 'Tanker' }],
 };
-const homeData = { stats, pulse, archive, weather, storm: stormClear };
+const homeData = { stats, pulse, archive, weather, storm: stormClear, fleet };
 
 const text = (html, id) => {
   const m = new RegExp(`id="${id}"[^>]*>([^<]*)`).exec(html);
@@ -104,21 +111,22 @@ describe('renderPage: home', () => {
     expect(html).toContain(`<title>${translations.vi.meta_home_title}</title>`);
     expect(html).toContain('<link rel="canonical" href="https://quynhonlife.com/vi/">');
     expect(html).toContain(translations.vi.about_p1);
+    expect(html).toContain('<meta name="robots" content="index, follow">');
+    expect(html).not.toContain('noindex');
+    expect(html.match(/googletagmanager/g)).toHaveLength(1);
     expect(html).toContain('Gia Lai');
   });
 
   it('carries the live numbers with no placeholders left', () => {
     expect(complete).toBe(true);
     expect(html).not.toMatch(/>--</);
-    expect(text(html, 'weather-temp')).toBe('27°C');
-    expect(text(html, 'ps-total')).toBe('53');
-    expect(text(html, 'ps-moving')).toBe('12');
-    expect(text(html, 'ps-anchored')).toBe('41');
-    expect(html).toContain('1.2m ' + translations.vi.waves);
-    expect(text(html, 'sunset-time')).toBe(`${translations.vi.sunset_this_evening} 17:12`);
+    expect(text(html, 'tempVal')).toBe('27');
+    expect(text(html, 'count')).toBe('53');
+    expect(text(html, 'heroSub')).toContain('12');
+    expect(text(html, 'sunTime')).toContain('17:12');
     expect(html).toContain('HAI PHONG STAR');
     expect(html).toContain('TAN CANG 01');
-    expect(html).toContain('1855');
+    expect(text(html, 'trendsLink')).toContain('1.855');
   });
 
   it('escapes names that came over the air', () => {
@@ -127,12 +135,13 @@ describe('renderPage: home', () => {
     expect(html).toContain('X&amp;Y');
   });
 
-  it('points internal links at Vietnamese pages and the flags at every language', () => {
+  it('points internal links at Vietnamese pages and the language codes at every language', () => {
     expect(html).toContain('href="/vi/storms"');
     expect(html).toContain('href="/vi/trends"');
     expect(html).toContain('href="/privacy"');
     expect(html).toContain('<a href="/" hreflang="en"');
     expect(html).toContain('<a href="/ja/" hreflang="ja"');
+    expect(html).toContain('aria-current="page">VI</a>');
     expect(html).not.toMatch(/<!--@/);
   });
 
@@ -140,14 +149,15 @@ describe('renderPage: home', () => {
     expect(html).not.toMatch(/class="storm-banner[^"]*show/);
     const warn = renderPage('home', 'en', { ...homeData, storm: stormWarning }, { now: NOW }).html;
     expect(warn).toMatch(/class="storm-banner show"[^>]*aria-hidden="false"/);
+    expect(html).toMatch(/class="storm-banner"[^>]*aria-hidden="true"/);
     expect(warn).toContain('KALMAEGI');
   });
 
   it('keeps the -- placeholders when caches are empty (just after a restart)', () => {
     const empty = renderPage('home', 'en', {}, { now: NOW });
     expect(empty.complete).toBe(false);
-    expect(text(empty.html, 'weather-temp')).toBe('--');
-    expect(text(empty.html, 'ps-total')).toBe('--');
+    expect(text(empty.html, 'tempVal')).toBe('--');
+    expect(text(empty.html, 'count')).toBe('&nbsp;');
   });
 });
 
@@ -187,7 +197,7 @@ describe('createPageRenderer', () => {
   function makeSources(overrides = {}) {
     return {
       stats: vi.fn(() => stats), pulse: vi.fn(() => pulse), archive: vi.fn(() => archive),
-      weather: vi.fn(() => weather), storm: vi.fn(() => stormClear), trends: vi.fn(() => trends),
+      weather: vi.fn(() => weather), storm: vi.fn(() => stormClear), trends: vi.fn(() => trends), fleet: vi.fn(() => fleet),
       ...overrides,
     };
   }
@@ -213,10 +223,10 @@ describe('createPageRenderer', () => {
     let w = null;
     const sources = makeSources({ weather: vi.fn(() => w) });
     const r = createPageRenderer(sources, { ttlMs: 60000, incompleteTtlMs: 5000, now: () => new Date(t) });
-    expect(text(r.get('home', 'en'), 'weather-temp')).toBe('--');
+    expect(text(r.get('home', 'en'), 'tempVal')).toBe('--');
     w = weather;
     t += 6000;
-    expect(text(r.get('home', 'en'), 'weather-temp')).toBe('27°C');
+    expect(text(r.get('home', 'en'), 'tempVal')).toBe('27');
   });
 
   it('still serves the page when a data source throws', () => {
@@ -224,8 +234,8 @@ describe('createPageRenderer', () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     const html = createPageRenderer(sources, { now: () => NOW }).get('home', 'en');
     expect(html).toContain('<html lang="en"');
-    expect(text(html, 'ps-total')).toBe('--');
-    expect(text(html, 'weather-temp')).toBe('27°C');
+    expect(text(html, 'count')).toBe('&nbsp;');
+    expect(text(html, 'tempVal')).toBe('27');
     err.mockRestore();
   });
 });

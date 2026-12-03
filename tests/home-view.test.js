@@ -135,7 +135,7 @@ describe('home-view helpers', () => {
   });
 });
 
-describe('hidden redesigned home page render', async () => {
+describe('home page render', async () => {
   const { renderPage } = await import('../server/render.js');
   const data = {
     stats: { total: 46, moving: 6, anchored: 40 },
@@ -144,29 +144,31 @@ describe('hidden redesigned home page render', async () => {
     storm: { active: false, updatedAt: new Date().toISOString(), threat: { level: 'none' } },
   };
 
-  it.each(LANGS)('is not indexed and has no analytics or canonical (%s)', (lang) => {
-    const { html } = renderPage('next-home', lang, data);
-    expect(html).toContain('<meta name="robots" content="noindex, nofollow">');
-    expect(html).not.toContain('index, follow');
-    expect(html).not.toContain('googletagmanager');
-    expect(html).not.toContain('rel="canonical"');
+  it.each(LANGS)('is indexed, with analytics, canonical and hreflang (%s)', (lang) => {
+    const { html } = renderPage('home', lang, data);
+    expect(html).toContain('<meta name="robots" content="index, follow">');
+    expect(html).not.toContain('noindex');
+    expect(html.match(/googletagmanager/g)).toHaveLength(1);
+    expect(html.match(/rel="canonical"/g)).toHaveLength(1);
+    expect(html.match(/rel="alternate" hreflang=/g)).toHaveLength(6);
+    expect(html).not.toContain('next-home');
     expect(html).toContain(`<html lang="${lang}"`);
     expect(html).toContain(`alt="${translations[lang].h_photo_1}"`);
     expect(html).toContain(`placeholder="${translations[lang].h_search_ph}"`);
   });
 
   it('fills live values and escapes ship names', () => {
-    const { html } = renderPage('next-home', 'vi', data);
+    const { html } = renderPage('home', 'vi', data);
     expect(html).toMatch(/id="count"[^>]*>46</);
     expect(html).toContain('BIG &lt;SHIP&gt;');
     expect(html).toContain(translations.vi.storm_clear_title);
     expect(html).toContain('href="/vi/storms"');
-    expect(html).toContain('href="/ko/next-home"');
+    expect(html).toContain('<a href="/ko/" hreflang="ko"');
   });
 
   it('does not claim "no storms" from a reading over 3 hours old', () => {
     const old = { ...data, storm: { ...data.storm, updatedAt: new Date(Date.now() - 4 * 3600e3).toISOString() } };
-    const { html } = renderPage('next-home', 'en', old);
+    const { html } = renderPage('home', 'en', old);
     expect(html).toContain(translations.en.storm_unknown_title.replace("'", '&#39;'));
     expect(html).not.toContain(translations.en.storm_clear_title);
   });
