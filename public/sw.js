@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qnl-v57';
+const CACHE_NAME = 'qnl-v58';
 const PRECACHE_URLS = [
   '/',
   '/spot',
@@ -11,8 +11,8 @@ const PRECACHE_URLS = [
   '/js/storm-state.js?v=1',
   '/js/storm-view.js?v=1',
   '/css/storm-page.css?v=3',
-  '/js/spot-page.js?v=2',
-  '/css/spot-page.css?v=1',
+  '/js/spot-page.js?v=3',
+  '/css/spot-page.css?v=2',
   '/js/i18n.js?v=39',
   '/js/i18n-data.js?v=39',
   '/js/sunset.js?v=2',

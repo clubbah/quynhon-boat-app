@@ -88,3 +88,7 @@ html[data-ui="dark"]{--sil:#d6e2e6}
 .steps b{display:block;font-family:var(--display);font-weight:800;font-size:22px;line-height:1.1;margin-bottom:6px}
 .steps span{color:var(--muted);font-size:15px}
 .fine{margin-top:22px;color:var(--muted);font-size:14px;max-width:760px}
+/* the ships are drawn in the map's colours; after dark the bodies dim and the windows and lamps light up */
+html[data-ui="dark"] .sv .b{filter:brightness(.5) saturate(.75)}
+html[data-ui="dark"] .sv .w *{fill:#ffd98a}
+.sv svg{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}

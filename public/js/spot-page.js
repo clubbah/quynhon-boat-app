@@ -158,19 +158,51 @@ function drawMarks(W, ppd, hy) {
 }
 
 /* ---------- Drawing ---------- */
-const SIDE = { // side-on silhouettes, bow to the right, waterline at y = 30
-  Cargo: '<path d="M2 22H98L92 30H6Z"/><path d="M6 6h12v16H6zM9 2h4v4H9zM22 13h14v9H22zM38 10h14v12H38zM54 12h14v10H54zM70 14h14v8H70z"/>',
-  Tanker: '<path d="M2 23H96L90 30H5Z"/><path d="M6 8h12v15H6zM9 3h4v5H9zM22 21h64v2H22zM53 13h2v8h-2zM34 17h2v4h-2zM72 17h2v4h-2z"/>',
-  Passenger: '<path d="M3 22H97L90 30H8Z"/><path d="M12 13h70v9H12zM20 7h50v6H20zM40 1h8v6h-8z"/>',
-  Fishing: '<path d="M10 22Q50 26 90 19L84 30H16Z"/><path d="M26 12h18v10H26zM55 3h2v19h-2zM56 5L80 15h-2L56 8z"/>',
-  Other: '<path d="M8 22H92L86 30H12Z"/><path d="M30 10h24v12H30zM58 13h6v9h-6zM40 3h2v7h-2z"/>',
+/* Side views of the ships, bow to the right, waterline at y = 30, in the same
+   paint as the map's ships (home.js LIVERY and the fishing boat model). The
+   .b group is the body, dimmed after dark; the .w group is windows and lamps,
+   which light up after dark. */
+const INK = '#1c2d3a';
+const SIDE = {
+  Cargo: '<g class="b"><path fill="#22313f" d="M2 22H98L92 30H6Z"/><rect fill="#f3e7cf" x="3" y="20.8" width="94" height="1.4"/>'
+    + '<rect fill="#c8553d" x="22" y="16.4" width="14" height="4.4"/><rect fill="#2e7f86" x="22" y="12" width="14" height="4.4"/>'
+    + '<rect fill="#e0a23b" x="38" y="16.4" width="14" height="4.4"/><rect fill="#4a6fa5" x="38" y="12" width="14" height="4.4"/><rect fill="#8f9aa3" x="38" y="7.6" width="14" height="4.4"/>'
+    + '<rect fill="#4a6fa5" x="54" y="16.4" width="14" height="4.4"/><rect fill="#c8553d" x="54" y="12" width="14" height="4.4"/>'
+    + '<rect fill="#2e7f86" x="70" y="16.4" width="14" height="4.4"/><rect fill="#e0a23b" x="70" y="12" width="14" height="4.4"/>'
+    + '<rect fill="#ffffff" x="6" y="8" width="12" height="12.8"/><rect fill="#22313f" x="9" y="3" width="4" height="5"/><rect fill="#e0a23b" x="9" y="4.4" width="4" height="1.2"/>'
+    + '<rect fill="#dfe6ea" x="92" y="13" width="0.8" height="8"/></g>'
+    + '<g class="w"><rect fill="' + INK + '" x="6.6" y="10" width="10.8" height="1.6"/></g>',
+  Tanker: '<g class="b"><path fill="#3a1a14" d="M2 23H96L90 30H5Z"/><rect fill="#e8583f" x="3" y="21.4" width="92" height="1.8"/>'
+    + '<rect fill="#ffd3c8" x="22" y="20.2" width="62" height="1.2"/><rect fill="#ffe9e2" x="51" y="16.6" width="3" height="3.6"/>'
+    + '<rect fill="#ffd3c8" x="34" y="18.2" width="2" height="2"/><rect fill="#ffd3c8" x="70" y="18.2" width="2" height="2"/>'
+    + '<rect fill="#ffffff" x="6" y="9" width="12" height="12.4"/><rect fill="#3a1a14" x="9" y="4" width="4" height="5"/><rect fill="#ffffff" x="9" y="5.4" width="4" height="1.2"/>'
+    + '<rect fill="#dfe6ea" x="90" y="14" width="0.8" height="7.4"/></g>'
+    + '<g class="w"><rect fill="' + INK + '" x="6.6" y="11" width="10.8" height="1.6"/></g>',
+  Passenger: '<g class="b"><path fill="#f7fbfc" d="M3 22H97L90 30H8Z"/><rect fill="#1f9c8f" x="5.5" y="25.4" width="87.5" height="1.2"/>'
+    + '<rect fill="#ffffff" x="12" y="13" width="70" height="9"/><rect fill="#e6eff2" x="20" y="7" width="50" height="6"/>'
+    + '<rect fill="#ff8a3d" x="24" y="19.4" width="8" height="2.2"/><rect fill="#ff8a3d" x="36" y="19.4" width="8" height="2.2"/><rect fill="#ff8a3d" x="48" y="19.4" width="8" height="2.2"/><rect fill="#ff8a3d" x="60" y="19.4" width="8" height="2.2"/>'
+    + '<rect fill="#0f4d57" x="42" y="1" width="7" height="6"/><rect fill="#54e0a0" x="42" y="2.8" width="7" height="1.2"/></g>'
+    + '<g class="w"><rect fill="' + INK + '" x="14" y="15" width="66" height="1.6"/><rect fill="' + INK + '" x="22" y="9" width="46" height="1.4"/></g>',
+  Fishing: '<g class="b"><path fill="#2c8fd4" d="M10 21Q50 24.5 92 16L86 28H15Z"/><path fill="#c9342a" d="M15 28H86L84.6 30H16.2Z"/>'
+    + '<path fill="#f2c230" d="M11.2 23Q50 26.4 90.6 18.4L90.2 19.8Q50 27.8 11.6 24.4Z"/><path fill="#c9342a" d="M10 21Q50 24.5 92 16L92 14.8Q50 23.3 10 19.8Z"/>'
+    + '<rect fill="#3d9fdc" x="16" y="12" width="20" height="9.6"/><rect fill="#1f6fa8" x="14.5" y="10.8" width="23" height="1.3"/>'
+    + '<rect fill="#3d9fdc" x="21" y="7.4" width="9" height="3.4"/><rect fill="#c9342a" x="20.5" y="6.6" width="10" height="1"/>'
+    + '<rect fill="#2f6b4c" x="7.5" y="13.4" width="8.5" height="1.1"/><rect fill="#f2c230" x="9" y="14.4" width="0.8" height="6.4"/>'
+    + '<rect fill="#7a4a24" x="76" y="2" width="1" height="16.4"/><rect fill="#7a4a24" x="71" y="6" width="11" height="0.8"/><path fill="#da251d" d="M77 2.4h6v3.6h-6Z"/>'
+    + '<circle fill="#1d1d1f" cx="32" cy="24" r="1.1"/><circle fill="#1d1d1f" cx="46" cy="24.6" r="1.1"/><circle fill="#1d1d1f" cx="60" cy="24.2" r="1.1"/></g>'
+    + '<g class="w"><rect fill="#e9f4fa" x="17" y="14" width="18" height="2.4"/>'
+    + '<circle fill="#f4f6f2" cx="44" cy="21.4" r="0.8"/><circle fill="#f4f6f2" cx="52" cy="21.2" r="0.8"/><circle fill="#f4f6f2" cx="60" cy="20.8" r="0.8"/><circle fill="#f4f6f2" cx="68" cy="20.2" r="0.8"/></g>',
+  Other: '<g class="b"><path fill="#3f5560" d="M8 22H92L86 30H12Z"/><rect fill="#b9c8cf" x="9" y="20.8" width="82" height="1.4"/>'
+    + '<rect fill="#ff7a3d" x="30" y="12" width="24" height="9"/><rect fill="#ffa06e" x="34" y="7" width="16" height="5"/>'
+    + '<rect fill="#22313f" x="57" y="9" width="2.5" height="12"/><rect fill="#22313f" x="61" y="9" width="2.5" height="12"/><rect fill="#dfe6ea" x="41.6" y="2" width="0.8" height="5"/></g>'
+    + '<g class="w"><rect fill="' + INK + '" x="31" y="14" width="22" height="1.6"/></g>',
 };
 const nodes = new Map();
 function nodeFor(s) {
   let n = nodes.get(s.id);
   if (n) return n;
   const box = el('div', 'sv');
-  box.innerHTML = '<svg viewBox="0 0 100 32" fill="currentColor" aria-hidden="true">' + SIDE[bucket(s.v)] + '</svg>';
+  box.innerHTML = '<svg viewBox="0 0 100 32" aria-hidden="true">' + SIDE[bucket(s.v)] + '</svg>';
   const tag = el('span', 'tag'); box.append(tag);
   box.addEventListener('click', () => { if (dragMoved) return; chooseShip(s.id); });
   layer.append(box);
