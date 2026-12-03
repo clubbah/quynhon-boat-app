@@ -5,7 +5,7 @@
  * server/views/. For each request we fill in:
  *   - every data-i18n string in the page's language,
  *   - the live values (weather, vessel counts, sunset, storm status, Port
- *     Pulse, recent activity, trends) from data that is already in memory or
+ *     Pulse, trends) from data that is already in memory or
  *     in SQLite,
  *   - per-language <title>, description, canonical, hreflang and Open Graph.
  * The browser scripts then take over and keep the page live, as before.
@@ -25,9 +25,9 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 import {
-  translations, LANGUAGES, LOCALES, STATUS_MAP, TYPE_MAP, translate, typeFor, statusFor,
+  translations, LANGUAGES, LOCALES, translate, typeFor,
 } from '../public/js/i18n-data.js';
-import { sunsetForecast, SUNSET_ICONS } from '../public/js/sunset.js';
+import { sunsetForecast } from '../public/js/sunset.js';
 import { trendsSections } from '../public/js/trends-view.js';
 import { stormStatusView, bannerFreshness, stormLevel, stormFreshness } from '../public/js/storm-state.js';
 import * as hv from '../public/js/home-view.js';
@@ -191,30 +191,7 @@ export function headTags(page, lang) {
   return lines.map((l) => '  ' + l).join('\n');
 }
 
-// Flag switcher as real links to the same page in each language.
-export function langSwitcher(page, lang) {
-  return LANGUAGES.map((l) => {
-    const active = l.code === lang;
-    return `<a href="${pathFor(page, l.code)}" hreflang="${l.code}" lang="${l.code}" data-lang="${l.code}" title="${escapeHtml(l.label)}"${active ? ' aria-current="page"' : ''}>`
-      + `<img class="lang-flag${active ? ' active' : ''}" src="https://flagcdn.com/24x18/${l.flag}.png" alt="${escapeHtml(l.label)}" width="28" height="20"></a>`;
-  }).join('');
-}
-
 // ── Formatting ──
-
-const cleanName = (name) => (name ? String(name).replace(/[\s-]*\d{1,3}%\s*$/, '').trim() || name : name);
-
-function flagSrc(code, size) {
-  const c = String(code || '').trim().toLowerCase();
-  return /^[a-z]{2}$/.test(c) ? `https://flagcdn.com/${size}/${c}.png` : '';
-}
-
-function countryName(code, lang) {
-  if (!code) return '';
-  const c = String(code).trim().toUpperCase();
-  if (!/^[A-Z]{2}$/.test(c)) return String(code);
-  try { return new Intl.DisplayNames([lang, 'en'], { type: 'region' }).of(c) || c; } catch { return c; }
-}
 
 function fmtTime(date, lang) {
   return new Date(date).toLocaleTimeString(LOCALES[lang], { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ });
@@ -225,126 +202,6 @@ function fmtWhen(date, lang) {
   return new Date(date).toLocaleString(LOCALES[lang], {
     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ,
   });
-}
-
-function fmtDateLong(date, lang) {
-  return new Date(date).toLocaleDateString(LOCALES[lang], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: TZ });
-}
-
-function windDirection(deg) {
-  if (deg == null) return '';
-  return ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(deg / 45) % 8];
-}
-
-// Same icons app.js draws into the weather bar.
-const ICONS = {
-  wind: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>',
-  humidity: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>',
-  waves: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/></svg>',
-  sunrise: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="9" x2="12" y2="2"/><line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/><line x1="1" y1="18" x2="3" y2="18"/><line x1="21" y1="18" x2="23" y2="18"/><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/></svg>',
-};
-
-// ── Page fillers. Each takes the filled-in template and returns it updated. ──
-
-function fillWeatherBar(html, lang, weather) {
-  const c = weather?.weather?.current;
-  if (!c) return html;
-  const d = weather.weather.daily;
-  const m = weather.marine?.current;
-  html = setInner(html, 'weather-temp', escapeHtml(Math.round(c.temperature_2m) + '°C'));
-  html = setInner(html, 'weather-wind', `${ICONS.wind} ${escapeHtml(c.wind_speed_10m)} km/h ${windDirection(c.wind_direction_10m)}`);
-  html = setInner(html, 'weather-humidity', `${ICONS.humidity} ${escapeHtml(c.relative_humidity_2m)}%`);
-  if (m && m.wave_height != null) {
-    html = setInner(html, 'weather-waves', `${ICONS.waves} ${Number(m.wave_height).toFixed(1)}m ${escapeHtml(translate(lang, 'waves'))}`);
-  }
-  const sunrise = d?.sunrise?.[0]?.split('T')[1];
-  if (sunrise) html = setInner(html, 'weather-sunrise', `${ICONS.sunrise} ${escapeHtml(sunrise)}`);
-  return html;
-}
-
-function fillSunset(html, lang, weather, now) {
-  const f = sunsetForecast(weather?.weather, now);
-  if (!f) return html;
-  const t = (k) => translate(lang, k);
-  const time = f.when === 'today' ? `${t('sunset_this_evening')} ${f.time}`
-    : f.when === 'tomorrow' ? `${t('sunset_tomorrow')} ${f.time}` : f.time;
-  html = setInner(html, 'sunset-time', escapeHtml(time));
-  html = setInner(html, 'sunset-rating-icon', SUNSET_ICONS[f.level]);
-  html = setInner(html, 'sunset-rating', escapeHtml(t('sunset_' + f.level)));
-  html = editOpenTag(html, 'sunset-rating', (tag) => setAttr(tag, 'data-level', f.level));
-  html = setInner(html, 'sunset-desc', escapeHtml(t('sunset_desc_' + f.level)));
-  html = setInner(html, 'sunset-factors', f.factors.map((x) =>
-    `<span class="sunset-factor"><span class="sunset-factor-dot ${x.status}"></span>${escapeHtml(t('sunset_f_' + x.key))}</span>`).join(''));
-  return html;
-}
-
-function vesselLink(v, cls = 'vessel-link') {
-  return `<a class="${cls}" data-mmsi="${escapeHtml(v.mmsi)}" href="#">${escapeHtml(cleanName(v.name) || v.mmsi)}</a>`;
-}
-
-function fillPortStats(html, lang, stats) {
-  if (!stats) return html;
-  html = setInner(html, 'ps-total', escapeHtml(stats.total));
-  html = setInner(html, 'ps-moving', escapeHtml(stats.moving));
-  html = setInner(html, 'ps-anchored', escapeHtml(stats.anchored));
-
-  const v = stats.vesselOfDay;
-  if (v) {
-    const src = flagSrc(v.flag_country, '20x15');
-    const flagImg = src ? `<img src="${src}" alt="" style="border-radius:2px;vertical-align:middle;margin-right:4px" />` : '';
-    html = setInner(html, 'votd-name', flagImg + vesselLink(v));
-    html = setInner(html, 'votd-details', [
-      v.vessel_type_label ? escapeHtml(typeFor(lang, v.vessel_type_label)) : '',
-      v.length && v.width ? `${escapeHtml(v.length)} x ${escapeHtml(v.width)}m` : '',
-      escapeHtml(countryName(v.flag_country, lang)),
-      v.destination ? `→ ${escapeHtml(v.destination)}` : '',
-    ].filter(Boolean).join(' · '));
-  }
-
-  html = setInner(html, 'activity-tbody', (stats.recentActivity || []).map((r) => {
-    const src = flagSrc(r.flag_country, '20x15');
-    return `<tr>
-        <td class="vessel-name-cell">${vesselLink(r)}</td>
-        <td>${escapeHtml(typeFor(lang, r.vessel_type_label))}</td>
-        <td class="flag-cell">${src ? `<img src="${src}" alt="" />` : ''}</td>
-        <td>${escapeHtml(statusFor(lang, r.nav_status_label, r.speed))}</td>
-        <td>${escapeHtml(r.destination || '-')}</td>
-        <td class="time-cell">${r.updated_at ? fmtTime(r.updated_at, lang) : ''}</td>
-      </tr>`;
-  }).join(''));
-  return html;
-}
-
-function pulseTime(iso, lang, now) {
-  const mins = Math.round((now - new Date(iso)) / 60000);
-  if (mins < 1) return translate(lang, 'pulse_just_now');
-  if (mins < 60) return `${mins}m`;
-  const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours}h`;
-  return new Date(iso).toLocaleDateString(LOCALES[lang], { month: 'short', day: 'numeric', timeZone: TZ });
-}
-
-function fillPortPulse(html, lang, pulse, archive, now) {
-  if (Array.isArray(pulse) && pulse.length) {
-    html = setInner(html, 'pulse-timeline', pulse.map((v) => {
-      const src = flagSrc(v.flag_country, '20x15');
-      const arrival = v.event === 'arrival';
-      return `<div class="pulse-item">
-    <span class="pulse-event ${arrival ? 'arrival' : 'departure'}">${escapeHtml(translate(lang, arrival ? 'pulse_arrival' : 'pulse_departure'))}</span>
-    <div class="pulse-vessel">
-      ${src ? `<img class="pulse-flag" src="${src}" alt="" />` : ''}
-      ${vesselLink(v, 'pulse-name vessel-link')}
-    </div>
-    <span class="pulse-meta">${escapeHtml(v.vessel_type_label ? typeFor(lang, v.vessel_type_label) : '')}</span>
-    <span class="pulse-time">${v.timestamp ? escapeHtml(pulseTime(v.timestamp, lang, now)) : ''}</span>
-  </div>`;
-    }).join(''));
-  }
-  if (archive && archive.totalUnique > 0) {
-    const label = escapeHtml(translate(lang, 'pulse_tracked_total').replace('{n}', archive.totalUnique));
-    html = setInner(html, 'pulse-stat', `<a class="pulse-stat-link" href="/trends">${label} &rarr;</a>`);
-  }
-  return html;
 }
 
 function stormCompass(lang, bearing) {
@@ -399,14 +256,10 @@ function fillStormPage(html, lang, storm, weather, now = new Date()) {
     const view = stormStatusView(storm, {
       t, now: now.getTime(), fmtClock: (ms) => fmtTime(ms, lang), fmtWhen: (ms) => fmtWhen(ms, lang),
     });
-    html = setClass(html, 'storm-status', 'storm-status ' + view.cls);
-    html = setInner(html, 'storm-status-icon', view.icon);
     html = setInner(html, 'storm-status-title', escapeHtml(view.title));
     html = setInner(html, 'storm-status-desc', escapeHtml(view.desc));
     html = setInner(html, 'storm-status-age', escapeHtml(view.age));
-    html = setInner(html, 'storm-leg-now', escapeHtml(view.nowLabel));
     html = setInner(html, 'storm-updated', escapeHtml(view.updated));
-    if (!view.live) html = editOpenTag(html, 'storm-live', (tag) => setAttr(tag, 'hidden', ''));
     // Redesigned page (storm-next.html): the level colours the hero, names the
     // chip and marks its card in "What the levels mean".
     html = editOpenTag(html, 'hero', (tag) => setAttr(tag, 'data-level', view.cls));
@@ -437,15 +290,6 @@ function fillStormPage(html, lang, storm, weather, now = new Date()) {
     html = setInner(html, 'rainBars', sv.rainBarsHtml(rain.bars));
   }
 
-  const c = weather?.weather?.current;
-  if (c) {
-    const parts = [];
-    if (c.temperature_2m != null) parts.push(`${Math.round(c.temperature_2m)}°C`);
-    if (c.wind_speed_10m != null) parts.push(`${t('storm_local_wind')} ${Math.round(c.wind_speed_10m)} km/h ${windDirection(c.wind_direction_10m)}`);
-    if (c.precipitation != null) parts.push(`${t('storm_local_rain')} ${c.precipitation} mm`);
-    html = unhide(html, 'storm-local');
-    html = setInner(html, 'storm-local-values', escapeHtml(parts.join('  ·  ')));
-  }
   return html;
 }
 
@@ -454,21 +298,6 @@ function fillTrends(html, lang, trends, now) {
   const tr = { lang, t: (k) => translate(lang, k), tType: (l) => typeFor(lang, l) };
   for (const [id, inner] of Object.entries(trendsSections(trends, tr, now))) html = setInner(html, id, inner);
   return html;
-}
-
-// The spot page keeps its classic inline script; give it this language's
-// strings from the shared dictionary.
-function spotI18nScript(lang) {
-  const s = {};
-  for (const key of Object.keys(translations.en)) {
-    if (key.startsWith('sp_')) s[key.slice(3)] = translate(lang, key);
-  }
-  const statuses = {};
-  for (const label of Object.keys(STATUS_MAP)) statuses[label] = statusFor(lang, label);
-  const types = {};
-  for (const label of Object.keys(TYPE_MAP)) types[label] = typeFor(lang, label);
-  const json = JSON.stringify({ lang, s, statuses, types }).replace(/</g, '\\u003c');
-  return `<script>window.SPOT_I18N = ${json};</script>`;
 }
 
 // ── Home page (server/views/home.html) ──
@@ -586,7 +415,6 @@ export function renderPage(page, lang, data = {}, { now = new Date(), template, 
   let html = template ?? loadView(preview ? PREVIEWS[preview].view : PAGES[page].view);
   html = html.replace(/<html lang="[^"]*"/, `<html lang="${lang}"`);
   html = applyI18n(html, lang);
-  html = setInner(html, 'dateline-date', escapeHtml(fmtDateLong(now, lang)));
 
   let complete = true;
   if (page === 'home') {
@@ -600,8 +428,6 @@ export function renderPage(page, lang, data = {}, { now = new Date(), template, 
   } else if (page === 'trends') {
     html = fillTrends(html, lang, data.trends, now);
     complete = !!data.trends;
-  } else if (page === 'spot') {
-    html = html.replace('<!--@spot-i18n-->', spotI18nScript(lang));
   }
 
   // Links first, so the switcher's English link ("/") is not prefixed.
@@ -616,8 +442,7 @@ export function renderPage(page, lang, data = {}, { now = new Date(), template, 
     return { html, complete };
   }
   html = html.replace(/ *<!--@head[^>]*-->/, headTags(page, lang));
-  // The redesigned pages use text codes (EN VI ...) for languages, the old ones flags.
-  html = html.replace('<!--@langs-->', html.includes('class="langs"') ? codeSwitcher(page, lang) : langSwitcher(page, lang));
+  html = html.replace('<!--@langs-->', codeSwitcher(page, lang));
   return { html, complete };
 }
 
