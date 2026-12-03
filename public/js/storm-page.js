@@ -45,8 +45,17 @@ function initChrome() {
   const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
   document.querySelectorAll('.rv').forEach((n) => io.observe(n));
   // The bottom strip's height decides where the hero text ends (--foot-h in the CSS).
-  const foot = $('.hero-foot');
-  new ResizeObserver(() => hero.style.setProperty('--foot-h', foot.offsetHeight + 'px')).observe(foot);
+  // On a phone the text's height also decides how tall the first screen is, so
+  // the map keeps a clear band above the text (--copy-h, used in the CSS).
+  const foot = $('.hero-foot'), copy = $('.hero-copy'), wrap = hero.closest('.hero-wrap') || hero;
+  let reframe = 0;
+  const ro = new ResizeObserver(() => {
+    wrap.style.setProperty('--foot-h', foot.offsetHeight + 'px');
+    wrap.style.setProperty('--copy-h', copy.offsetHeight + 'px');
+    clearTimeout(reframe);
+    reframe = setTimeout(() => { if (state.mapReady && !state.exploring) { map.resize(); frame(false); } }, 200);
+  });
+  ro.observe(foot); ro.observe(copy);
 }
 
 /* ---------- Status ---------- */
@@ -105,7 +114,14 @@ function drawnStorm() {
 function padding() {
   const h = hero.clientHeight, w = hero.clientWidth;
   if (state.exploring) return { top: 90, left: 40, right: 60, bottom: 60 };
-  return narrow() ? { top: 140, left: 24, right: 24, bottom: Math.round(h * 0.56) } : { top: 110, left: Math.round(w * 0.46), right: 70, bottom: 90 };
+  if (!narrow()) return { top: 110, left: Math.round(w * 0.46), right: 70, bottom: 90 };
+  // On a phone the storm goes in the band between the top bar (or the demo
+  // flag) and the top of the text.
+  const flag = document.body.classList.contains('demo') && $('.demo-flag');
+  const top = Math.max(130, flag ? flag.offsetTop + flag.offsetHeight + 44 : 0);
+  const copyTop = $('.hero-copy').offsetTop;
+  const bottom = Math.max(Math.round(h * 0.4), h - copyTop + 64);
+  return { top, left: 30, right: 30, bottom: Math.min(bottom, h - top - 120) };
 }
 function frame(animate) {
   if (!state.mapReady) return;
