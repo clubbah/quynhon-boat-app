@@ -175,7 +175,7 @@ describe('renderPage: other pages', () => {
 
   it('trends: numbers and lists in the page', () => {
     const { html } = renderPage('trends', 'ja', { trends }, { now: NOW });
-    expect(html).toContain(`<h1 data-i18n="nav_trends">${translations.ja.nav_trends}</h1>`);
+    expect(html).toContain(`<h1 data-i18n="h_nav_trends">${translations.ja.h_nav_trends}</h1>`);
     expect(text(html, 's-unique')).toBe('1,855');
     expect(html).toContain('FREQUENT ONE');
     expect(html).toContain('BIG ONE');

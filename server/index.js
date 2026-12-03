@@ -80,9 +80,9 @@ const pages = createPageRenderer({
 
 app.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-  // The redesigned pages were tested at /next-home, /next-storms and
-  // /next-spot; they are the real pages now.
-  const preview = req.path.match(/^\/(?:(vi|ko|zh|ja)\/)?next-(home|storms|spot)\/?$/);
+  // The redesigned pages were tested at /next-home, /next-storms, /next-spot
+  // and /next-trends; they are the real pages now.
+  const preview = req.path.match(/^\/(?:(vi|ko|zh|ja)\/)?next-(home|storms|spot|trends)\/?$/);
   if (preview) return res.redirect(301, (preview[1] ? `/${preview[1]}/` : '/') + (preview[2] === 'home' ? '' : preview[2]));
   // Redesigned pages waiting for review (render.js PREVIEWS): hidden, not indexed.
   const test = req.path.match(/^\/(?:(vi|ko|zh|ja)\/)?([a-z-]+)$/);

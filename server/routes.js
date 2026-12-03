@@ -18,7 +18,7 @@ export const DEFAULT_LANG = 'en';
 export const PAGES = {
   home: { path: '/', view: 'home.html' },
   storms: { path: '/storms', view: 'storm-next.html' },
-  trends: { path: '/trends', view: 'trends.html' },
+  trends: { path: '/trends', view: 'trends-next.html' },
   spot: { path: '/spot', view: 'spot-next.html' },
 };
 
