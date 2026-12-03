@@ -76,7 +76,7 @@ html[data-ui="dark"]{--sil:#d6e2e6}
   .status{right:118px;top:178px}
   .aim-read{top:132px}
 }
-.debug{position:absolute;left:8px;bottom:8px;z-index:5;padding:6px 9px;background:rgba(0,0,0,.6);color:#9cf5c4;font:10px/1.4 ui-monospace,Menlo,monospace;white-space:pre;pointer-events:auto;cursor:pointer;display:none;max-width:calc(100vw - 16px);overflow:hidden}
+.debug{margin:0;padding:8px clamp(16px,4vw,56px);background:#0b1d24;color:#9cf5c4;font:10px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;pointer-events:auto;cursor:pointer;display:none;overflow:hidden}
 .debug.on{display:block}
 /* list */
 .rows{margin-top:clamp(24px,3.4vw,44px);display:flex;flex-direction:column;border-top:3px solid var(--ink)}
@@ -126,7 +126,6 @@ html[data-ui="dark"]{--sil:#d6e2e6}
   <p class="align-bar" id="alignBar">Drag sideways until the drawn hills sit over the real hills. Then press Done.</p>
   <div class="ships" id="ships"></div>
   <svg class="radar" id="radar" viewBox="0 0 120 120" aria-hidden="true"></svg>
-  <pre class="debug" id="debug"></pre>
   <div class="sheet" id="sheet">
     <div class="sheet-in">
       <div class="who" id="who"></div>
@@ -144,6 +143,7 @@ html[data-ui="dark"]{--sil:#d6e2e6}
     </div>
   </div>
 </section>
+<pre class="debug" id="debug"></pre>
 
 <section class="sec" id="list">
   <div class="wrap">
