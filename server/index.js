@@ -248,12 +248,7 @@ function handleAisFeed(req, res) {
       }
 
       upsertVessel(db, vessel);
-      const fullVessel = getVesselFromDb(db, parsed.mmsi);
-      // Restricted ships are stored but never published or logged as visits.
-      if (fullVessel && fullVessel.lat != null && !isRestricted(fullVessel)) {
-        detectArrival(db, fullVessel);
-        broadcast({ type: 'update', vessel: withClass(fullVessel) });
-      }
+      publishHeard(getVesselFromDb(db, parsed.mmsi));
     }
 
     if (count > 0) {
@@ -439,6 +434,17 @@ setInterval(() => {
   }
 }, 10 * 60 * 1000);
 
+// A ship row was just updated. Publish it and log its visits, except for
+// military and law-enforcement ships: those only go into the archive, which
+// is what keeps them out of every count built from history (gearMmsis), the
+// daily record's position-based count included.
+function publishHeard(full) {
+  if (!full || full.lat == null) return;
+  if (isRestricted(full)) { upsertArchive(db, full); return; }
+  detectArrival(db, full);
+  broadcast({ type: 'update', vessel: withClass(full) });
+}
+
 function getVesselFromDb(db, mmsi) {
   return db.prepare('SELECT * FROM vessels WHERE mmsi = ?').get(mmsi) || {};
 }
@@ -485,11 +491,7 @@ function ingestVessel(parsed) {
     });
   }
   upsertVessel(db, vessel);
-  const full = getVesselFromDb(db, parsed.mmsi);
-  if (full && full.lat != null && !isRestricted(full)) {
-    detectArrival(db, full);
-    broadcast({ type: 'update', vessel: withClass(full) });
-  }
+  publishHeard(getVesselFromDb(db, parsed.mmsi));
   feedStats.lastProcessedAt = new Date().toISOString();
 }
 
