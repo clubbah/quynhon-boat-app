@@ -1,0 +1,66 @@
+/* Port in numbers (server/views/trends-next.html), on top of home.css.
+   The markup inside the lists comes from public/js/trends-view.js.
+   Loaded with ?v=N: bump N on every change. */
+body{background:var(--bg)}
+
+/* opening: the all-time count, large, and three smaller counts beside it */
+.tp-hero{padding:calc(68px + clamp(40px,7vw,96px)) clamp(16px,4vw,56px) clamp(40px,6vw,72px)}
+.tp-hero h1{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(40px,6vw,80px);line-height:.95;letter-spacing:-.035em;text-wrap:balance}
+.tp-hero .lede{max-width:640px}
+.tp-top{margin-top:clamp(32px,5vw,64px);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(28px,4vw,64px);align-items:end}
+@media (max-width:900px){.tp-top{grid-template-columns:1fr}}
+.tp-big{font-family:var(--display);font-weight:800;font-size:clamp(96px,17vw,240px);line-height:.8;letter-spacing:-.05em;margin-left:-.04em;font-variant-numeric:tabular-nums;color:var(--accent)}
+.tp-big-label{margin-top:14px;font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.tp-stats{display:grid;grid-template-columns:1fr;gap:1px;background:var(--line);border:1px solid var(--line)}
+.tp-stat{background:var(--panel);padding:18px 22px;display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.tp-stat-label{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.tp-stat-value{font-family:var(--display);font-weight:800;font-size:clamp(32px,3.4vw,48px);line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+
+.err{margin:0 clamp(16px,4vw,56px);padding:16px;border:2px solid var(--t-tanker);color:var(--ink);font-weight:600}
+
+/* sections */
+.tp-sec{padding:clamp(40px,6vw,88px) clamp(16px,4vw,56px) 0}
+.tp-sec .big{margin-bottom:clamp(20px,3vw,36px)}
+.tp-two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,5vw,80px);align-items:start}
+@media (max-width:900px){.tp-two{grid-template-columns:1fr}}
+
+/* daily arrivals */
+.chart{display:flex;align-items:flex-end;height:clamp(220px,28vw,320px);padding-top:22px}
+.chart-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%;min-width:0}
+.chart-bar{width:calc(100% - clamp(3px,.8vw,10px));background:var(--accent);min-height:2px;transition:height .7s var(--ease)}
+.chart-bar.dim{background:var(--line)}
+.chart-num{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.chart-day{padding-top:6px;border-top:3px solid var(--ink);width:100%;text-align:center;font-size:12px;color:var(--muted);white-space:nowrap}
+@media (max-width:560px){.chart-num{font-size:10px}.chart-day{font-size:10px}}
+
+/* flags and types */
+.bars{border-top:3px solid var(--ink)}
+.bar-row{display:grid;grid-template-columns:minmax(120px,190px) 1fr 52px;align-items:center;gap:14px;min-height:52px;border-bottom:1px solid var(--line)}
+.bar-key{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bar-key span{overflow:hidden;text-overflow:ellipsis}
+.bar-key img{width:24px;height:18px;flex:none;border:1px solid var(--line)}
+.bar-key .dot{width:12px;height:12px;flex:none}
+.bar-track{height:14px;position:relative}
+.bar-fill{position:absolute;inset:0 auto 0 0;background:var(--accent);transition:width .7s var(--ease)}
+.bar-fill.cargo{background:var(--t-cargo)}.bar-fill.tanker{background:var(--t-tanker)}.bar-fill.passenger{background:var(--t-passenger)}.bar-fill.fishing{background:var(--t-fishing)}.bar-fill.other{background:var(--t-other)}
+.bar-count{font-family:var(--display);font-weight:700;font-size:18px;text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:560px){.bar-row{grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:"k c" "t t";gap:6px 12px;padding:10px 0}.bar-key{grid-area:k}.bar-count{grid-area:c}.bar-track{grid-area:t;height:10px}}
+
+/* frequent visitors and largest ships */
+.list{border-top:3px solid var(--ink)}
+.list-row{display:flex;align-items:center;gap:12px;min-height:62px;border-bottom:1px solid var(--line)}
+.list-rank{font-family:var(--display);font-weight:800;font-size:22px;width:30px;color:var(--accent);flex:none;font-variant-numeric:tabular-nums}
+.list-flag{width:24px;height:18px;flex:none;border:1px solid var(--line)}
+.list-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.list-name{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list-sub{font-size:13px;color:var(--muted)}
+.list-metric{font-family:var(--display);font-weight:700;font-size:20px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.list-metric small{display:block;font-family:var(--body);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+.empty{padding:20px 0;color:var(--muted);font-size:15px}
+
+/* source line */
+.tp-foot{margin:clamp(48px,6vw,80px) clamp(16px,4vw,56px) 0;padding:16px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:14px}
+.tp-foot button{min-height:44px;padding:0 18px;background:transparent;border:1.5px solid var(--line);color:var(--ink);font:600 14px var(--body)}
+.tp-foot button:hover{border-color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.bar-fill,.chart-bar{transition:none}}

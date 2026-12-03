@@ -69,7 +69,7 @@ export function flagsHtml(rows, tr) {
 }
 
 export function typesHtml(rows, tr) {
-  return barsHtml(rows, (r) => `<span class="dot" style="background:${TYPE_COLORS[typeClass(r.vessel_type_label)]}"></span><span>${esc(tr.tType(r.vessel_type_label || 'Other'))}</span>`, true, tr);
+  return barsHtml(rows, (r) => `<span class="dot" style="background:var(--t-${typeClass(r.vessel_type_label)},${TYPE_COLORS[typeClass(r.vessel_type_label)]})"></span><span>${esc(tr.tType(r.vessel_type_label || 'Other'))}</span>`, true, tr);
 }
 
 // 14-day arrivals chart. Days are UTC dates, matching the byDay rows.

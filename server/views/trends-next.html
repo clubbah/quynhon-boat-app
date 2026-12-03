@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" data-ui="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!--@head: title, description, canonical, hreflang, Open Graph (server/render.js)-->
+  <meta name="author" content="Quy Nhon Life">
+  <meta name="robots" content="index, follow">
+
+  <!-- PWA -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0b1d24">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Quy Nhon Life">
+
+  <!-- Favicons -->
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/img/icon-192.png">
+
+  <!-- Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-6Q874P6V67"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-6Q874P6V67');</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/home.css?v=3">
+  <link rel="stylesheet" href="/css/trends-page.css?v=1">
+</head>
+<body>
+<header class="top solid" id="top">
+  <a class="brand" href="/">Quy Nhon Life</a>
+  <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav" data-i18n="h_menu">Menu</button>
+  <nav class="nav" id="nav" data-i18n-aria="h_nav_aria" aria-label="Main">
+    <a href="/" data-i18n="h_nav_map">Live map</a>
+    <a href="/storms" data-i18n="h_nav_storms">Storm tracker</a>
+    <a href="/trends" class="on" aria-current="page" data-i18n="h_nav_trends">Port in numbers</a>
+    <a href="/spot" data-i18n="h_nav_spot">What's that boat?</a>
+    <div class="langs" id="lang-switcher"><!--@langs--></div>
+  </nav>
+</header>
+
+<main>
+<section class="tp-hero">
+  <div class="wrap">
+    <h1 data-i18n="h_nav_trends">Port in numbers</h1>
+    <p class="lede" data-i18n="trends_subtitle">A living record of every vessel tracked in Quy Nhơn Bay, built from a local AIS antenna. Updated continuously.</p>
+    <div class="tp-top">
+      <div>
+        <div class="tp-big" id="s-unique">--</div>
+        <div class="tp-big-label" data-i18n="trends_unique">Unique vessels, all time</div>
+      </div>
+      <div class="tp-stats">
+        <div class="tp-stat"><span class="tp-stat-label" data-i18n="trends_month">New this month</span><span class="tp-stat-value" id="s-month">--</span></div>
+        <div class="tp-stat"><span class="tp-stat-label" data-i18n="trends_arrivals">Arrivals logged</span><span class="tp-stat-value" id="s-arrivals">--</span></div>
+        <div class="tp-stat"><span class="tp-stat-label" data-i18n="trends_countries">Countries seen</span><span class="tp-stat-value" id="s-countries">--</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="err" class="err" style="display:none" data-i18n="trends_error">Could not load port statistics.</div>
+<div id="content">
+  <section class="tp-sec">
+    <div class="wrap">
+      <h2 class="big" data-i18n="trends_chart">Arrivals, last 14 days</h2>
+      <div class="chart" id="chart"></div>
+    </div>
+  </section>
+
+  <section class="tp-sec">
+    <div class="wrap tp-two">
+      <div><h2 class="side-h" data-i18n="trends_flags">Flags seen</h2><div class="bars" id="flags"></div></div>
+      <div><h2 class="side-h" data-i18n="trends_types">Vessel types</h2><div class="bars" id="types"></div></div>
+    </div>
+  </section>
+
+  <section class="tp-sec">
+    <div class="wrap tp-two">
+      <div><h2 class="side-h" data-i18n="trends_frequent">Most frequent visitors</h2><div class="list" id="frequent"></div></div>
+      <div><h2 class="side-h" data-i18n="trends_largest">Largest vessels ever tracked</h2><div class="list" id="largest"></div></div>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <div class="tp-foot">
+    <span id="refresh-info" data-i18n="trends_source">Statistics from the permanent vessel archive</span>
+    <button type="button" id="refresh-btn" data-i18n="trends_refresh">Refresh</button>
+  </div>
+</div>
+</main>
+
+<footer>
+  <div><b style="color:var(--ink)">Quy Nhon Life</b> · <span data-i18n="h_footer_tagline">Tracking the waters of central Vietnam</span></div>
+  <div><a href="/privacy" data-i18n="footer_privacy">Privacy</a> · <a href="/terms" data-i18n="footer_terms">Terms</a> · <a href="/status" data-i18n="footer_status">System status</a> · <a href="mailto:hello@quynhonlife.com" data-i18n="footer_contact">Contact</a></div>
+</footer>
+
+<script type="module">
+  import { t, tType, getLang, bindLangSwitcher } from '/js/i18n.js?v=39';
+  import { trendsSections } from '/js/trends-view.js?v=2';
+  import { skyNow } from '/next/core.js?v=1';
+
+  const $ = (id) => document.getElementById(id);
+  const tr = { lang: getLang(), t, tType };
+
+  // Night colours after dark, like the other pages.
+  skyNow(); setInterval(() => skyNow(), 60000);
+
+  const top = $('top'), menu = $('menuBtn');
+  menu.addEventListener('click', () => { const open = top.classList.toggle('open'); menu.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+  bindLangSwitcher();
+
+  // The server already put the numbers in the page; this keeps them fresh.
+  async function load() {
+    try {
+      const res = await fetch('/api/port-trends', { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const d = await res.json();
+      $('err').style.display = 'none';
+      $('content').style.display = '';
+      for (const [id, html] of Object.entries(trendsSections(d, tr))) {
+        const el = $(id);
+        if (el) el.innerHTML = html;
+      }
+    } catch (err) {
+      $('err').style.display = '';
+      $('err').textContent = t('trends_error') + ' ' + err.message;
+    }
+  }
+
+  $('refresh-btn').addEventListener('click', load);
+  setInterval(load, 5 * 60 * 1000);
+</script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{});}</script>
+</body>
+</html>
