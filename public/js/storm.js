@@ -27,6 +27,7 @@ let map;
 let mapReady = false;
 let lastSnapshot = null;
 let hasAnswer = false; // true once the server has answered, with a reading or without one
+let quickRetries = 0;  // short re-asks made after a "no reading" answer (see fetchStorms)
 let qnMarker = null;
 let stormMarker = null;
 
@@ -284,15 +285,26 @@ async function fetchStorms() {
       : '/api/storms';
     const res = await fetch(url);
     if (res.status === 503) {
-      // The server has no reading to give. That is not "no storms". Keep the
-      // last reading this page got, if any: its age decides what is shown.
-      // With none, say plainly that the tracker cannot check.
+      // The server has no reading to give, and it answers that at once
+      // instead of waiting on its source. Just after a restart it has one
+      // within seconds, so with nothing to show yet, ask again shortly, a few
+      // times, before saying the tracker cannot check. The page keeps its
+      // "Checking for storms" line meanwhile.
+      if (!lastSnapshot && !STORM_DEMO_LEVEL && quickRetries < 3) {
+        quickRetries++;
+        setTimeout(fetchStorms, 20 * 1000);
+        return;
+      }
+      // That is not "no storms". Keep the last reading this page got, if
+      // any: its age decides what is shown. With none, say plainly that the
+      // tracker cannot check.
       hasAnswer = true;
       renderReading(lastSnapshot);
       return;
     }
     if (!res.ok) throw new Error(`storm data unavailable (HTTP ${res.status})`);
     const data = await res.json();
+    quickRetries = 0;
     render(data);
   } catch (err) {
     // A network error on the visitor's side. Leave the page as it is.

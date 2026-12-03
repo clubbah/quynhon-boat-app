@@ -10,6 +10,7 @@ let vessels = {};
 let lastDataTime = 0;
 let lastStormData = null;   // latest /api/storms snapshot
 let lastStormDetail = '';   // the banner's "now" detail (ETA or "not heading here") for that snapshot
+let stormQuickRetries = 0;  // short re-asks made after a "no reading" answer (see fetchStorms)
 
 // Storm banner preview: /?storm=warning|watch|monitor renders a synthetic storm.
 // Declared up here so the boot block's fetchStorms() can read it (it would be in
@@ -575,9 +576,16 @@ async function fetchStorms() {
       ? `/api/storms?demo=${STORM_DEMO_LEVEL}${STORM_DEMO_AGE ? `&age=${STORM_DEMO_AGE}` : ''}`
       : '/api/storms';
     const res = await fetch(url);
-    // 503 means the server could not check. That is not "no storms": keep the
-    // banner as it is rather than hide it.
+    // 503 means the server has no reading, and it says so at once instead of
+    // waiting on its source. Just after a restart it has one within seconds,
+    // so with nothing shown yet, ask again shortly, a few times.
+    if (res.status === 503 && !lastStormData && !STORM_DEMO_LEVEL && stormQuickRetries < 3) {
+      stormQuickRetries++;
+      setTimeout(fetchStorms, 20 * 1000);
+    }
+    // No reading is not "no storms": keep the banner as it is rather than hide it.
     if (!res.ok) throw new Error(`storm data unavailable (HTTP ${res.status})`);
+    stormQuickRetries = 0;
     lastStormData = await res.json();
     renderStormBanner(lastStormData);
   } catch (err) {
