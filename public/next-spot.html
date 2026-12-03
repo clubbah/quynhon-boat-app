@@ -74,7 +74,7 @@ html[data-ui="dark"]{--sil:#d6e2e6}
   .status{right:118px;top:178px}
   .aim-read{top:132px}
 }
-.debug{position:absolute;left:8px;top:230px;z-index:5;padding:8px 10px;background:rgba(0,0,0,.78);color:#9cf5c4;font:11px/1.45 ui-monospace,Menlo,monospace;white-space:pre;pointer-events:none;display:none;max-width:calc(100vw - 16px);overflow:hidden}
+.debug{position:absolute;left:8px;bottom:8px;z-index:5;padding:6px 9px;background:rgba(0,0,0,.6);color:#9cf5c4;font:10px/1.4 ui-monospace,Menlo,monospace;white-space:pre;pointer-events:auto;cursor:pointer;display:none;max-width:calc(100vw - 16px);overflow:hidden}
 .debug.on{display:block}
 /* list */
 .rows{margin-top:clamp(24px,3.4vw,44px);display:flex;flex-direction:column;border-top:3px solid var(--ink)}
@@ -645,8 +645,13 @@ function debug() {
     'ships: ' + st.ships.length + ' in range (' + f(st.range, 0) + ' km), ' + st.view.length + ' in view, fov ' + f(st.fov, 0),
   ].filter(Boolean);
   [...st.view].sort((a, b) => Math.abs(a.off) - Math.abs(b.off)).slice(0, 4).forEach((c) => lines.push((c.id === st.lockId ? '* ' : '  ') + (cleanName(c.v.name) || c.id) + '  ' + f(c.d) + 'km  brg ' + f(c.b, 0) + '  off ' + f(c.off, 0)));
-  const d = $('#debug'); d.classList.add('on'); d.textContent = lines.join('\n');
+  const d = $('#debug'); d.classList.add('on');
+  // One line until tapped, so the readout does not hide the view.
+  d.textContent = debugFull ? lines.join('\n') + '\n(tap to shrink)'
+    : 'compass ' + f(rawHeading) + ' (' + (headingSource || '--') + ')  shown ' + f(st.heading) + '  (tap for more)';
 }
+let debugFull = false;
+$('#debug').addEventListener('click', () => { debugFull = !debugFull; debug(); });
 
 /* ---------- Start / stop the live compass ---------- */
 async function startLive() {
