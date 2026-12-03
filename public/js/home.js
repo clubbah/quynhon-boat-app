@@ -149,7 +149,7 @@ const LIVERY = {
   Cargo: { hull: '#22313f', deck: '#f3e7cf', dims: [9.5, 20, 4] },
   Tanker: { hull: '#3a1a14', deck: '#e8583f', dims: [10.5, 22, 5] },
   Passenger: { hull: '#f7fbfc', deck: '#54e0a0', dims: [8.5, 30, 6] },
-  Fishing: { hull: '#ffc233', deck: '#ffe08a', dims: [9, 26, 2.5] },
+  Fishing: { hull: '#2c8fd4', deck: '#a8763f', dims: [10, 26, 2.5] },
   Other: { hull: '#3f5560', deck: '#b9c8cf', dims: [10, 16, 5] },
 };
 const BOXES = ['#c8553d', '#2e7f86', '#e0a23b', '#4a6fa5', '#8f9aa3', '#c8553d', '#4a6fa5', '#e0a23b', '#2e7f86', '#c8553d', '#8f9aa3', '#2e7f86'];
@@ -199,12 +199,16 @@ const DETAIL = {
     c.fillStyle = '#57c7ff'; rr(c, -2.2, 66, 4.4, 5.5, 1.2); c.fill();
     c.strokeStyle = '#ffffff'; c.lineWidth = 0.8; c.beginPath(); c.arc(0, 19, 3, 0, 7); c.stroke();
   },
-  Fishing(c, hw) {
-    for (let y = 22; y <= 80; y += 4.5) box(c, 'rgba(140,84,20,.4)', -hw, y, 2 * hw, 0.5);
-    c.fillStyle = '#9c6a32'; rr(c, -3.6, 30, 7.2, 11, 1); c.fill(); box(c, '#b9844a', -2.4, 31.4, 4.8, 8.2);
-    c.fillStyle = '#fdfdfd'; rr(c, -(hw - 3), 50, 2 * (hw - 3), 18, 1.5); c.fill();
-    box(c, '#2f7bd6', -(hw - 3), 50, 2 * (hw - 3), 3); box(c, INK, -(hw - 3.8), 53.6, 2 * (hw - 3.8), 1.2);
-    box(c, '#5b4020', -3, 72, 6, 4);
+  Fishing(c, hw) { // seen from above: wooden deck, hatch, blue wheelhouse roof with its red-roofed upper cabin, green stern awning, the mast and flag
+    for (let y = 14; y <= 80; y += 4) box(c, 'rgba(90,52,16,.35)', -hw, y, 2 * hw, 0.5);
+    box(c, '#2c8fd4', -hw, 0, 2 * hw, 13);
+    box(c, '#8a5a2b', -3.2, 22, 6.4, 11);
+    box(c, '#1f6fa8', -(hw - 1.8), 48.6, 2 * (hw - 1.8), 26.8);
+    box(c, '#e9f4fa', -(hw - 1.8), 48.6, 2 * (hw - 1.8), 1.4);
+    box(c, '#c9342a', -4, 55.6, 8, 10.8);
+    box(c, '#2f6b4c', -(hw - 2), 75.4, 2 * (hw - 2), 6.6);
+    for (const s of [-1, 1]) for (let y = 26; y <= 46; y += 4) disc(c, '#f4f6f2', s * (hw - 1.6), y, 0.5);
+    disc(c, '#7a4a24', 0, 16, 0.9); box(c, '#da251d', -0.6, 16.5, 1.2, 3.7);
   },
   Other(c, hw) {
     c.fillStyle = '#ff7a3d'; rr(c, -(hw - 3), 22, 2 * (hw - 3), 22, 2.5); c.fill();
@@ -221,7 +225,7 @@ const MINI_DETAIL = {
   Cargo(c, hw) { box(c, '#c8553d', -(hw - 2.6), 24, 2 * (hw - 2.6), 18); box(c, '#2e7f86', -(hw - 2.6), 44, 2 * (hw - 2.6), 18); box(c, '#22313f', -hw, 66, 2 * hw, 3); box(c, '#ffffff', -hw, 69, 2 * hw, 10); },
   Tanker(c, hw) { box(c, '#ffe1d9', -1.6, 22, 3.2, 42); box(c, '#3a1a14', -hw, 66, 2 * hw, 3); box(c, '#ffffff', -hw, 69, 2 * hw, 10); },
   Passenger(c, hw) { box(c, '#54e0a0', -hw, 0, 2 * hw, 26); box(c, '#54e0a0', -hw, 76, 2 * hw, 8); disc(c, '#0f4d57', 0, 52, 3.2); },
-  Fishing(c, hw) { box(c, '#ffffff', -(hw - 2.4), 44, 2 * (hw - 2.4), 20); box(c, '#2f7bd6', -(hw - 2.4), 44, 2 * (hw - 2.4), 6); },
+  Fishing(c, hw) { box(c, '#1f6fa8', -(hw - 2.4), 48, 2 * (hw - 2.4), 27); box(c, '#c9342a', -3.4, 56, 6.8, 10); },
   Other(c, hw) { c.fillStyle = '#ff7a3d'; rr(c, -(hw - 2.6), 20, 2 * (hw - 2.6), 26, 3); c.fill(); disc(c, '#22313f', 0, 62, 3); },
 };
 const artCache = {};
@@ -238,10 +242,6 @@ function shipCanvas(type, night, mini) {
   const glow = (col, x, y, r, blur) => { c.save(); c.shadowColor = col; c.shadowBlur = blur * dpx; disc(c, col, x, y, r); disc(c, col, x, y, r); c.restore(); };
   // soft shadow underneath, so the ship sits on the water
   c.save(); c.shadowColor = mini ? 'rgba(0,10,20,.9)' : 'rgba(0,10,20,.6)'; c.shadowBlur = (mini ? 4.5 : 3.6) * dpx; hullPath(c, hw, bow, sr, 0); c.fillStyle = L.hull; c.fill(); if (mini) c.fill(); c.restore();
-  if (type === 'Fishing') { // the long light booms of a Quy Nhon squid boat
-    c.strokeStyle = '#6b4a22'; c.lineWidth = mini ? 1.6 : 0.9; c.lineCap = 'round';
-    for (const s of [-1, 1]) { c.beginPath(); c.moveTo(0, 38); c.lineTo(s * 13.5, 32); c.moveTo(0, 62); c.lineTo(s * 13.5, 68); c.stroke(); }
-  }
   hullPath(c, hw, bow, sr, 0); c.fillStyle = L.hull; c.fill();
   c.save();
   hullPath(c, hw, bow, sr, rim); c.fillStyle = L.deck; c.fill(); c.clip();
@@ -253,7 +253,7 @@ function shipCanvas(type, night, mini) {
   hullPath(c, hw, bow, sr, 0); c.lineWidth = mini ? 1.2 : 0.8; c.strokeStyle = 'rgba(8,20,28,.85)'; c.stroke();
   if (night) {
     c.globalCompositeOperation = 'source-atop'; c.fillStyle = mini ? 'rgba(4,12,22,.42)' : 'rgba(4,12,22,.62)'; c.fillRect(-20, -6, 40, 96); c.globalCompositeOperation = 'source-over';
-    if (type === 'Fishing') { for (const s of [-1, 1]) { glow('#eafff4', s * 13, 32.2, mini ? 3.2 : 1.3, mini ? 9 : 6); glow('#eafff4', s * 13, 67.8, mini ? 3.2 : 1.3, mini ? 9 : 6); if (!mini) glow('#eafff4', s * 6.8, 35, 0.9, 4); } glow(WARM, 0, 54, mini ? 3.4 : 1.2, mini ? 8 : 4); }
+    if (type === 'Fishing') { for (const s of [-1, 1]) for (let y = 26; y <= 46; y += mini ? 10 : 4) glow('#fffbe0', s * (hw - 1.6), y, mini ? 2.4 : 0.6, mini ? 8 : 3); glow(WARM, 0, 50, mini ? 3.4 : 1.2, mini ? 8 : 4); }
     else if (mini) { glow(WARM, 0, type === 'Other' ? 30 : type === 'Passenger' ? 36 : 72, 4.6, 10); if (type === 'Passenger') glow(WARM, 0, 62, 4.6, 10); else if (type !== 'Other') glow(WARM, 0, 40, 2.6, 7); glow('#ffffff', 0, 8, 2.6, 6); }
     else if (type === 'Passenger') { for (let y = 31; y <= 78; y += 3.3) for (const s of [-1, 1]) glow('#ffe2a6', s * (hw - 2.9), y, 0.65, 2.2); glow(WARM, 0, 28.5, 1.2, 4); glow('#9be3ff', 0, 68.7, 1.6, 4); }
     else if (type === 'Other') { glow(WARM, -3, 23.5, 1, 3.5); glow(WARM, 3, 23.5, 1, 3.5); glow('#ffffff', -3.2, 68, 0.9, 4); glow('#ffffff', 3.2, 68, 0.9, 4); }
@@ -285,13 +285,63 @@ function hullOutline(hw, bow, sr, inset) {
   right.push([w, bot - r], [w - r * 0.3, bot - r * 0.3], [w - r, bot]);
   return [...right, ...right.slice(1).map(([x, y]) => [-x, y]).reverse()];
 }
+/* The hull outline cut off at y = cut: the front part of the hull, from the bow back. */
+function bowSlice(hw, bow, cut) {
+  const out = hullOutline(hw, bow, 2, 0), right = out.slice(0, out.length / 2 + 0.5 | 0);
+  const pts = [];
+  for (let i = 0; i < right.length; i++) {
+    const [x, y] = right[i];
+    if (y <= cut) { pts.push([x, y]); continue; }
+    const [px, py] = right[i - 1]; pts.push([px + ((x - px) * (cut - py)) / (y - py), cut]); break;
+  }
+  return [...pts, ...pts.slice(1).map(([x, y]) => [-x, y]).reverse()];
+}
+/* A Vietnamese wooden fishing boat, as moored all over Quy Nhon: red below the
+   waterline, a blue hull with a yellow stripe and a red rail, a bow that sweeps
+   up, a blue wheelhouse with a band of windows toward the stern, a mast near
+   the bow flying the red flag, tyres hung along the sides, a green awning over
+   the stern and a row of squid lamps that light up at night. */
+function fishingParts(parts, add, blk, hw, L, F) {
+  const bow = L.dims[1], sr = L.dims[2];
+  const RED = '#c9342a', BLUE = L.hull, YEL = '#f2c230', CAB = '#3d9fdc', ROOF = '#1f6fa8';
+  const hull = hullOutline(hw, bow, sr, 0), inner = hullOutline(hw, bow, sr, 0.9);
+  add(hull, 0, 1.3, RED);
+  add(hull, 1.3, F - 0.8, BLUE);
+  add(hull, F - 0.8, F - 0.4, YEL);
+  parts.push({ poly: hull, holes: [inner], b: F - 0.4, h: F + 0.6, c: RED, n: nightTone(RED) }); // the rail, open in the middle
+  add(inner, F - 0.6, F - 0.3, L.deck); // the deck sits a little below the rail
+  // the bow steps up toward the nose
+  add(bowSlice(hw, bow, 13), F - 0.3, F + 1.9, BLUE); add(bowSlice(hw, bow, 13), F + 1.9, F + 2.4, RED);
+  add(bowSlice(hw, bow, 6), F + 2.4, F + 3.4, BLUE); add(bowSlice(hw, bow, 6), F + 3.4, F + 3.8, RED);
+  // fish hold hatch
+  blk(-3.2, 22, 3.2, 33, F, F + 1.1, '#8a5a2b');
+  // wheelhouse: blue walls, a light band of windows, blue top, roof, a small upper cabin with a red roof
+  const w = hw - 2.4;
+  blk(-w, 50, w, 74, F, F + 2.6, CAB);
+  blk(-w, 50, w, 74, F + 2.6, F + 4.3, '#e9f4fa', WARM);
+  blk(-w, 50, w, 74, F + 4.3, F + 5.3, CAB);
+  blk(-(hw - 1.8), 48.6, hw - 1.8, 75.4, F + 5.3, F + 5.8, ROOF);
+  blk(-3.6, 56, 3.6, 66, F + 5.8, F + 7.5, CAB);
+  blk(-4, 55.6, 4, 66.4, F + 7.5, F + 7.9, RED);
+  // green awning over the stern
+  blk(-(hw - 2), 75.4, hw - 2, 82, F + 4.6, F + 5, '#2f6b4c');
+  // mast near the bow with a crossbar and the red flag, and a short post at the stern
+  blk(-0.45, 15.6, 0.45, 16.5, F + 1.9, F + 15, '#7a4a24');
+  blk(-4.2, 15.8, 4.2, 16.3, F + 11, F + 11.5, '#7a4a24');
+  blk(-0.1, 16.5, 0.1, 20.2, F + 12.6, F + 14.9, '#da251d', '#8a1d16');
+  blk(-0.35, 77.8, 0.35, 78.5, F + 5, F + 10.5, YEL);
+  // squid lamps along both sides of the foredeck
+  for (const s of [-1, 1]) for (let y = 26; y <= 46; y += 4) blk(s * (hw - 1.6) - 0.35, y - 0.35, s * (hw - 1.6) + 0.35, y + 0.35, F + 3, F + 3.7, '#f4f6f2', '#fffbe0');
+  // old tyres hung over the side as fenders
+  for (const s of [-1, 1]) for (const y of [30, 40, 52, 64]) blk(s > 0 ? hw : -hw - 0.55, y - 1, s > 0 ? hw + 0.55 : -hw, y + 1, F - 3, F - 1.2, '#1d1d1f');
+}
 const partsCache = {};
 function shipParts(type) {
   if (partsCache[type]) return partsCache[type];
   const L = LIVERY[type], hw = L.dims[0], F = FREEBOARD[type], D = F + 0.4, parts = [];
   const add = (poly, b, h, c, lit) => parts.push({ poly, b, h, c, n: lit || nightTone(c) });
   const blk = (x0, y0, x1, y1, b, h, c, lit) => add([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], b, h, c, lit);
-  const pole = (ax, ay, bx, by, w, b, h, c) => { const d = Math.hypot(bx - ax, by - ay), nx = (-(by - ay) / d) * w, ny = ((bx - ax) / d) * w; add([[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny]], b, h, c); };
+  if (type === 'Fishing') { fishingParts(parts, add, blk, hw, L, F); return (partsCache[type] = parts); }
   add(hullOutline(hw, L.dims[1], L.dims[2], 0), 0, F, L.hull);
   add(hullOutline(hw, L.dims[1], L.dims[2], 1.7), F, D, L.deck);
   if (type === 'Cargo') {
@@ -317,16 +367,6 @@ function shipParts(type) {
     for (const y of [38, 46, 54, 62, 70]) for (const s of [-1, 1]) blk(s * (hw - 3.1) - 0.8, y, s * (hw - 3.1) + 0.8, y + 4.6, D + 5, D + 6.3, '#ff8a3d');
     blk(-2.2, 54, 2.2, 60.5, D + 8.5, D + 13, '#0f4d57');
     blk(-2.2, 66, 2.2, 71.5, D + 8.5, D + 8.75, '#57c7ff', '#9be3ff');
-  } else if (type === 'Fishing') {
-    blk(-3.6, 30, 3.6, 41, D, D + 1.2, '#9c6a32');
-    blk(-(hw - 3), 50, hw - 3, 68, D, D + 7, '#fdfdfd');
-    blk(-(hw - 3), 50, hw - 3, 68, D + 7, D + 7.8, '#2f7bd6');
-    blk(-(hw - 3.8), 49.6, hw - 3.8, 50, D + 3.6, D + 5.4, INK, WARM);
-    for (const s of [-1, 1]) for (const [y0, y1] of [[38, 32], [62, 68]]) {
-      pole(0, y0, s * 13.5, y1, 0.3, D + 4.6, D + 5.2, '#6b4a22');
-      blk(s * 13.5 - 0.7, y1 - 0.7, s * 13.5 + 0.7, y1 + 0.7, D + 3.8, D + 5.2, '#ffffff', '#eafff4');
-    }
-    blk(-3, 72, 3, 76, D, D + 1.5, '#5b4020');
   } else {
     blk(-(hw - 3), 22, hw - 3, 44, D, D + 7, '#ff7a3d');
     blk(-(hw - 4.6), 26, hw - 4.6, 40, D + 7, D + 9.5, '#ffa06e');
@@ -359,8 +399,8 @@ function modelFeatures(v, zoom) {
   const kx = 1 / (111320 * Math.cos((v.lat * Math.PI) / 180)), ky = 1 / 111320, id = String(v.mmsi);
   const place = ([x, y]) => { const dx = x * s, dy = (42 - y) * s; return [v.lng + (dx * cs + dy * sn) * kx, v.lat + (-dx * sn + dy * cs) * ky]; };
   return shipParts(bucket(v)).map((p) => {
-    const ring = p.poly.map(place); ring.push(ring[0]);
-    return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: { mmsi: id, c: p.c, n: p.n, b: p.b * s, h: p.h * s } };
+    const close = (r) => { const out = r.map(place); out.push(out[0]); return out; };
+    return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [close(p.poly), ...(p.holes || []).map((h) => close(h).reverse())] }, properties: { mmsi: id, c: p.c, n: p.n, b: p.b * s, h: p.h * s } };
   });
 }
 
