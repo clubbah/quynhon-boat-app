@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" data-ui="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!--@head: title, description, canonical, hreflang, Open Graph (server/render.js)-->
+  <meta name="author" content="Quy Nhon Life">
+  <meta name="robots" content="index, follow">
+
+  <!-- PWA -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0b1d24">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Quy Nhon Life">
+
+  <!-- Favicons -->
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/img/icon-192.png">
+
+  <!-- Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-6Q874P6V67"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-6Q874P6V67');</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/home.css?v=3">
+  <link rel="stylesheet" href="/css/spot-page.css?v=1">
+</head>
+<body>
+<a class="skip" href="#list" data-i18n="sv_skip">Skip to the list of ships</a>
+
+<header class="top" id="top">
+  <a class="brand" href="/">Quy Nhon Life</a>
+  <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav" data-i18n="h_menu">Menu</button>
+  <nav class="nav" id="nav" data-i18n-aria="h_nav_aria" aria-label="Main">
+    <a href="/" data-i18n="h_nav_map">Live map</a>
+    <a href="/storms" data-i18n="h_nav_storms">Storm tracker</a>
+    <a href="/trends" data-i18n="h_nav_trends">Port in numbers</a>
+    <a href="/spot" class="on" aria-current="page" data-i18n="h_nav_spot">What's that boat?</a>
+    <div class="langs" id="lang-switcher"><!--@langs--></div>
+  </nav>
+</header>
+
+<main>
+<h1 class="vh" data-i18n="sv_h1">What's that boat? Name the ships you can see from Quy Nhon</h1>
+<section class="vf" id="vf" tabindex="0" data-i18n-aria="sv_view_aria" aria-label="The view out to sea. Drag sideways or use the arrow keys to look around.">
+  <div class="scrim-top" aria-hidden="true"></div>
+  <div class="tape" aria-hidden="true"><div class="tape-strip" id="tape"></div></div>
+  <div class="aim" id="aim" aria-hidden="true"></div>
+  <div class="aim-read" id="aimRead" aria-live="off">---</div>
+  <p class="status" id="status" role="status" data-i18n="sv_st_looking">Looking out from Quy Nhon beach. Drag sideways to look around.</p>
+  <canvas class="skyline" id="skyline" aria-hidden="true"></canvas>
+  <div class="marks" id="marks" aria-hidden="true"></div>
+  <div class="ships" id="ships"></div>
+  <svg class="radar" id="radar" viewBox="0 0 120 120" aria-hidden="true"></svg>
+  <div class="sheet" id="sheet">
+    <div class="sheet-in">
+      <div class="who" id="who"></div>
+      <dl class="facts" id="facts"></dl>
+      <div class="ctl">
+        <button class="btn btn-line" id="prevBtn" type="button" data-i18n="sv_prev">Previous</button>
+        <button class="btn btn-line" id="nextBtn" type="button" data-i18n="sv_next">Next ship</button>
+        <button class="btn btn-accent" id="liveBtn" type="button" data-i18n="sv_live">Use my phone's compass</button>
+      </div>
+      <div class="tune">
+        <span id="tuneText" data-i18n="sv_tune_q">Hills on screen not over the real hills?</span>
+        <button type="button" id="alignBtn" data-i18n="sv_align">Line it up</button>
+        <button type="button" id="tuneReset" data-i18n="sv_reset">Reset</button>
+      </div>
+    </div>
+  </div>
+</section>
+<pre class="debug" id="debug"></pre>
+
+<section class="sec" id="list">
+  <div class="wrap">
+    <p class="kicker rv" data-i18n="sv_list_kicker">In range right now</p>
+    <h2 class="big rv" style="--i:1" id="listHead" data-i18n="sv_list_head">Ships you could see</h2>
+    <p class="lede rv" style="--i:2" id="listLede" data-i18n="sv_list_lede">Nearest first. Pick one to turn the view toward it.</p>
+    <div class="rows rv" id="rows" style="--i:2"></div>
+  </div>
+</section>
+
+<section class="sec" style="padding-top:0">
+  <div class="wrap">
+    <p class="kicker rv" data-i18n="sv_how_kicker">On your phone</p>
+    <h2 class="big rv" style="--i:1" data-i18n="sv_how_title">How to use it at the water</h2>
+    <ol class="steps" style="padding:0;margin-bottom:0">
+      <li class="rv" style="--i:0"><b data-i18n="sv_step1_b">Start the compass</b><span data-i18n="sv_step1_p"></span></li>
+      <li class="rv" style="--i:1"><b data-i18n="sv_step2_b">Hold it up like a camera</b><span data-i18n="sv_step2_p"></span></li>
+      <li class="rv" style="--i:2"><b data-i18n="sv_step3_b">Line it up once</b><span data-i18n="sv_step3_p"></span></li>
+    </ol>
+    <p class="fine rv" data-i18n="sv_tip"></p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div><b style="color:var(--ink)">Quy Nhon Life</b> · <span data-i18n="h_footer_tagline">Tracking the waters of central Vietnam</span></div>
+  <div><a href="/privacy" data-i18n="footer_privacy">Privacy</a> · <a href="/terms" data-i18n="footer_terms">Terms</a> · <a href="/status" data-i18n="footer_status">System status</a> · <a href="mailto:hello@quynhonlife.com" data-i18n="footer_contact">Contact</a></div>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module" src="/js/spot-page.js?v=1"></script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{});}</script>
+</body>
+</html>

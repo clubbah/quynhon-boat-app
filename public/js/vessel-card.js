@@ -1,4 +1,4 @@
-import { t, tType, tStatus } from './i18n.js?v=38';
+import { t, tType, tStatus } from './i18n.js?v=39';
 import { getColorForType, getCountryName, flagSrc } from './vessel-icons.js?v=2';
 
 const $ = (id) => document.getElementById(id);

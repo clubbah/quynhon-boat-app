@@ -3,7 +3,7 @@
    local weather filled in; this script draws the map, keeps the status live
    and runs explore mode. What may be claimed from a reading of a given age
    comes from storm-state.js, the same rules the server uses. */
-import { t, getLang, getLocale, bindLangSwitcher } from '/js/i18n.js?v=38';
+import { t, getLang, getLocale, bindLangSwitcher } from '/js/i18n.js?v=39';
 import { stormStatusView } from '/js/storm-state.js?v=1';
 import { levelTag, LEVELS, stormNums, rainTile, rainBarsHtml, radarLabel } from '/js/storm-view.js?v=1';
 import { weatherTiles, wavePath } from '/js/home-view.js?v=1';
