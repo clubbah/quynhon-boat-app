@@ -163,6 +163,15 @@ one endpoint for both the page and the banner.
 - `threat` also carries `currentBearing` (compass direction of the storm's current
   position from Quy Nhon) for the banner headline, alongside `bearing` (to closest point).
 
+### Time limits and overlap
+Every request to GDACS has a time limit: 45 s for each of the two event lists (they
+are fetched side by side) and 20 s for a storm's track. The lists had 20 s until
+December 2026, when the production log showed 213 of 215 failed refreshes in a week
+were the list timing out, for two hours and more at a stretch on 27 and 28 November.
+A refresh cannot overlap the next one: the poller schedules its next run only after
+the current one has finished, and anything else that asks meanwhile (a visitor's
+`/api/storms` request) joins the refresh in progress.
+
 ### Refresh cadence (adaptive)
 The monitor polls GDACS every 30 min when the basin is clear and every 10 min while a
 storm is active (cache TTL 20 / 8 min), so the banner stays live during an event without

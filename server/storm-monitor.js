@@ -66,7 +66,14 @@ const FIRST_RUN_DELAY_MS = 15 * 1000;       // warm the cache shortly after boot
 
 const RETRY_AFTER_MS = 2 * 60 * 1000;       // after a failed refresh, wait before asking GDACS again
 const RETRY_INTERVAL_MS = 5 * 60 * 1000;    // the poller's own retry while refreshes are failing
-const FETCH_TIMEOUT_MS = 20 * 1000;         // a hung GDACS connection must not hold a refresh open
+// A hung GDACS connection must not hold a refresh open, so every request has
+// a time limit. The two event lists get longer than a storm's track: in
+// production from 26 Nov to 3 Dec 2026, 213 of 215 failed refreshes were the
+// list timing out at 20 s, with stretches of two hours and more on 27 and 28
+// Nov where every retry did. The lists are fetched side by side, so the list
+// phase takes 45 s at worst, well inside the 2-minute gap before a retry.
+const LIST_TIMEOUT_MS = 45 * 1000;
+const TRACK_TIMEOUT_MS = 20 * 1000;
 
 let stormCache = { data: null, fetchedAt: 0 };
 let lastFailure = null;   // { at, message } while the most recent refresh attempt failed
@@ -124,7 +131,11 @@ export function startStormMonitor() {
     `Refresh every ${ACTIVE_INTERVAL_MS / 60000} min while active, ` +
     `${CALM_INTERVAL_MS / 60000} min when clear.`);
   // Self-rescheduling loop: poll often while a storm is active so the banner
-  // stays live, and back off when the basin is clear.
+  // stays live, and back off when the basin is clear. The next run is only
+  // scheduled once this one has finished, so a slow refresh can never overlap
+  // the next scheduled one, however long GDACS takes. A visitor's request that
+  // arrives meanwhile joins the refresh in progress (inFlight) and does not
+  // start another.
   const run = async () => {
     let active = false;
     let failing = false;
@@ -178,7 +189,10 @@ export function startStormMonitor() {
  * Otherwise the refresh fails and the last good reading stays up.
  */
 async function listCandidates(now = Date.now()) {
-  const [app, tc] = await Promise.allSettled([fetchJson(GDACS_EVENTLIST), fetchJson(GDACS_TC_LIST)]);
+  const [app, tc] = await Promise.allSettled([
+    fetchJson(GDACS_EVENTLIST, LIST_TIMEOUT_MS),
+    fetchJson(GDACS_TC_LIST, LIST_TIMEOUT_MS),
+  ]);
   const problems = [];
   const read = (name, result, mayBeEmpty) => {
     if (result.status !== 'fulfilled') { problems.push(`${name}: ${result.reason?.message || result.reason}`); return null; }
@@ -769,8 +783,8 @@ function centroid(g) {
   return n ? { lng: sx / n, lat: sy / n } : null;
 }
 
-async function fetchJson(url) {
-  const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+async function fetchJson(url, timeoutMs = TRACK_TIMEOUT_MS) {
+  const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs) });
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
   // GDACS answers 204 with no body when a list has nothing in it.
   if (res.status === 204) return { type: 'FeatureCollection', features: [] };

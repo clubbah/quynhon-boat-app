@@ -503,11 +503,83 @@ describe('storm snapshot: staying light on GDACS', () => {
     expect(b).toEqual(c);
   });
 
-  it('puts a time limit on every request to GDACS', async () => {
-    gdacsSays([quake]);
-    await storms.getStormSnapshot();
-    expect(fetch.mock.calls).toHaveLength(2);
+  it('puts a time limit on every request to GDACS: 45 seconds for a list, 20 for a storm track', async () => {
+    // The lists were timing out at 20 s in production for hours at a time.
+    const limits = [];
+    const realTimeout = AbortSignal.timeout.bind(AbortSignal);
+    const spy = vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => { limits.push(ms); return realTimeout(ms); });
+    try {
+      gdacsSays([quake, kalmaegi]);
+      gdacs.set(geomUrl(1001300), geometry(112.5, 13.5));
+      await storms.getStormSnapshot();
+    } finally {
+      spy.mockRestore();
+    }
+    expect(fetch.mock.calls).toHaveLength(3);
     for (const call of fetch.mock.calls) expect(call[1].signal).toBeInstanceOf(AbortSignal);
+    // One limit is made per request, in the order the requests go out.
+    const byUrl = Object.fromEntries(fetch.mock.calls.map((call, i) => [call[0], limits[i]]));
+    expect(byUrl).toEqual({ [LIST_URL]: 45000, [TC_URL]: 45000, [geomUrl(1001300)]: 20000 });
+  });
+
+  it('never starts a second refresh while a slow one is still waiting on GDACS', async () => {
+    // Both lists hang. Time passes well beyond every retry and cache limit.
+    const release = [];
+    fetch.mockImplementation((url) => new Promise((resolve) => {
+      calls.push(url);
+      release.push(() => resolve({ ok: true, status: 200, json: async () => (url === LIST_URL ? list(quake) : list()) }));
+    }));
+    const first = storms.getStormSnapshot();
+    later(10 * MIN);
+    const second = storms.getStormSnapshot();
+    later(3 * HOUR);
+    const third = storms.getStormSnapshot();
+    await Promise.resolve();
+    expect(calls).toHaveLength(2);               // still only the two lists of the one refresh
+    release.forEach((go) => go());
+    const [a, b, c] = await Promise.all([first, second, third]);
+    expect(a).toMatchObject({ active: false });
+    expect(b).toEqual(a);
+    expect(c).toEqual(a);
+    expect(calls).toHaveLength(2);
+  });
+});
+
+describe('the scheduled storm check', () => {
+  it('waits for a slow refresh to finish before scheduling the next one', async () => {
+    vi.useRealTimers();
+    vi.useFakeTimers();                          // timers too this time, not only the clock
+    vi.setSystemTime(T0);
+    const quietLog = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      await freshModule();
+      const release = [];
+      let hang = true;
+      fetch.mockImplementation((url) => {
+        calls.push(url);
+        const answer = { ok: true, status: 200, json: async () => (url === LIST_URL ? list(quake) : list()) };
+        return hang ? new Promise((resolve) => { release.push(() => resolve(answer)); }) : Promise.resolve(answer);
+      });
+
+      storms.startStormMonitor();
+      await vi.advanceTimersByTimeAsync(15 * 1000);            // first run, shortly after boot
+      expect(calls).toHaveLength(2);
+      await vi.advanceTimersByTimeAsync(2 * HOUR);             // GDACS hangs for two hours
+      expect(calls).toHaveLength(2);                           // no second refresh piled on top
+      expect(vi.getTimerCount()).toBe(0);                      // and no next run is even scheduled yet
+
+      hang = false;
+      release.forEach((go) => go());
+      await vi.advanceTimersByTimeAsync(0);                    // the slow refresh finishes
+      expect(storms.peekStormSnapshot()).toMatchObject({ active: false });
+      expect(vi.getTimerCount()).toBe(1);                      // exactly one next run, scheduled now
+      await vi.advanceTimersByTimeAsync(29 * MIN);
+      expect(calls).toHaveLength(2);                           // the calm interval is counted from when it finished
+      await vi.advanceTimersByTimeAsync(2 * MIN);
+      expect(calls).toHaveLength(4);
+    } finally {
+      quietLog.mockRestore();
+    }
   });
 });
 
