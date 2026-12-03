@@ -274,7 +274,7 @@ function thumb(type, len, night, mini) {
    On the map each ship is a small model built from extruded blocks: hull, deck,
    then containers, pipes, bridge, funnel and so on. The parts are described in
    the same design space as the drawings above, plus a base and a top height. */
-const FREEBOARD = { Cargo: 5, Tanker: 4, Passenger: 5, Fishing: 4, Other: 4.5 };
+const FREEBOARD = { Cargo: 5, Tanker: 4, Passenger: 5, Fishing: 5.5, Other: 4.5 };
 const STACKS = [6, 7.5, 5, 7, 6, 8, 5.5, 7, 6.5, 5, 7.5, 6];
 const nightTone = (hex) => rgb2hex(hex2rgb(hex).map((v, i) => v * 0.42 + [4, 12, 22][i] * 0.58));
 function hullOutline(hw, bow, sr, inset) {
@@ -305,11 +305,11 @@ function fishingParts(parts, add, blk, hw, L, F) {
   const bow = L.dims[1], sr = L.dims[2];
   const RED = '#c9342a', BLUE = L.hull, YEL = '#f2c230', CAB = '#3d9fdc', ROOF = '#1f6fa8';
   const hull = hullOutline(hw, bow, sr, 0), inner = hullOutline(hw, bow, sr, 0.9);
-  add(hull, 0, 1.3, RED);
-  add(hull, 1.3, F - 0.8, BLUE);
-  add(hull, F - 0.8, F - 0.4, YEL);
-  parts.push({ poly: hull, holes: [inner], b: F - 0.4, h: F + 0.6, c: RED, n: nightTone(RED) }); // the rail, open in the middle
-  add(inner, F - 0.6, F - 0.3, L.deck); // the deck sits a little below the rail
+  add(hull, 0, 0.5, RED);
+  add(hull, 0.5, F - 0.7, BLUE);
+  add(hull, F - 0.7, F - 0.3, YEL);
+  parts.push({ poly: hull, holes: [inner], b: F - 0.3, h: F + 0.2, c: RED, n: nightTone(RED) }); // the rail, open in the middle
+  add(inner, F - 0.5, F - 0.2, L.deck); // the deck sits a little below the rail
   // the bow steps up toward the nose
   add(bowSlice(hw, bow, 13), F - 0.3, F + 1.9, BLUE); add(bowSlice(hw, bow, 13), F + 1.9, F + 2.4, RED);
   add(bowSlice(hw, bow, 6), F + 2.4, F + 3.4, BLUE); add(bowSlice(hw, bow, 6), F + 3.4, F + 3.8, RED);
