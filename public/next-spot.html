@@ -31,7 +31,9 @@ html[data-ui="dark"]{--sil:#d6e2e6}
 .mark.sun{background:#ffd76a;color:#0b1d24;font-weight:800}
 .mark.sun::after{content:"";position:absolute;left:50%;top:100%;width:0;height:var(--drop,0px);border-left:2px dashed #ffd76a}
 .align-bar{position:absolute;left:clamp(12px,3vw,40px);right:clamp(12px,3vw,40px);top:176px;z-index:6;margin:0;padding:12px 14px;background:#ffe14a;color:#111;font-weight:700;font-size:15px;line-height:1.35;display:none;pointer-events:none;max-width:640px}
-.vf.aligning .align-bar{display:block}
+/* While lining up, the instruction is shown in the panel below (#tuneText), not over the hills being lined up */
+.vf.aligning .align-bar{display:none}
+.vf.aligning #tuneText{background:#ffe14a;color:#111;padding:6px 9px;font-weight:700}
 .vf.aligning .status{display:none}
 .vf.aligning{cursor:ew-resize}
 .ships{position:absolute;inset:0;pointer-events:none}
@@ -365,7 +367,11 @@ function render() {
   $('#aim').style.height = Math.max(0, hy + drop + 14 - 124) + 'px';
   const changed = pick();
   const seen = new Set(), placed = [];
-  const order = [...st.view].sort((a, b) => Math.abs(a.off) - Math.abs(b.off));
+  // The named ship's tag goes first, then the nearest to the centre line. A
+  // name tag is drawn only where it does not touch one already placed, using
+  // each tag's own width (the named ship's tag is about twice as wide).
+  const order = [...st.view].sort((a, b) => (b.id === st.lockId) - (a.id === st.lockId) || Math.abs(a.off) - Math.abs(b.off));
+  const tagW = (txt, lock) => [...txt].length * (lock ? 9.6 : 7.2) + (lock ? 22 : 18);
   for (const s of order) {
     seen.add(s.id);
     const n = nodeFor(s);
@@ -380,9 +386,10 @@ function render() {
     const isLock = s.id === st.lockId;
     n.box.classList.toggle('lock', isLock);
     n.tag.textContent = isLock ? (cleanName(s.v.name) || 'MMSI ' + s.id) + ' · ' + kmText(s.d) : cleanName(s.v.name) || s.id;
-    const room = isLock || (placed.length < 6 && placed.every((p) => Math.abs(p - x) > 118));
+    const half = tagW(n.tag.textContent, isLock) / 2 + 6;
+    const room = isLock || (placed.length < 6 && placed.every((p) => x + half < p.l || x - half > p.r));
     n.box.classList.toggle('show', room && !isLock);
-    if (room) placed.push(x);
+    if (room) placed.push({ l: x - half, r: x + half });
   }
   for (const [id, n] of nodes) if (!seen.has(id)) { n.box.remove(); nodes.delete(id); }
   if (changed || st.dirty) { st.dirty = false; renderSheet(); }
@@ -504,7 +511,7 @@ vf.addEventListener('keydown', (e) => {
 function saveTrim() { try { localStorage.setItem('qnSpotTrim', String(Math.round(st.offset * 10) / 10)); } catch { /* storage blocked */ } }
 function tuneText() {
   const o = Math.round(st.offset);
-  $('#tuneText').textContent = st.aligning ? 'Drag the view, then press Done.' : o === 0 ? 'Hills on screen not over the real hills?' : 'Compass corrected by ' + Math.abs(o) + '°.';
+  $('#tuneText').textContent = st.aligning ? 'Drag sideways until the drawn hills sit over the real ones, then press Done.' : o === 0 ? 'Hills on screen not over the real hills?' : 'Compass corrected by ' + Math.abs(o) + '°.';
   $('#alignBtn').textContent = st.aligning ? 'Done' : 'Line it up';
 }
 function setAligning(on) {
