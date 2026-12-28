@@ -22,7 +22,6 @@ import { createPageRenderer, VIEWS_DIR, PREVIEWS } from './render.js';
 import { resolvePath, PAGES } from './routes.js';
 import { buildSitemap } from './sitemap.js';
 import { startDailyLog } from './daily-log.js';
-import { floodTestPage } from './flood-test-page.js';
 import fs from 'fs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -66,7 +65,7 @@ const app = express();
 app.use(canonicalRedirect);
 
 // ── Server-rendered pages ──
-// Home, /storms, /trends and /spot in five languages (/, /vi/, /ko/storms ...).
+// Home, /storms, /floods, /trends and /spot in five languages (/, /vi/, /ko/storms ...).
 // Each render reads only memory caches and SQLite, never an outside service,
 // and is cached per language for 60s. See render.js and routes.js.
 const pages = createPageRenderer({
@@ -81,9 +80,9 @@ const pages = createPageRenderer({
 
 app.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-  // The redesigned pages were tested at /next-home, /next-storms, /next-spot
-  // and /next-trends; they are the real pages now.
-  const preview = req.path.match(/^\/(?:(vi|ko|zh|ja)\/)?next-(home|storms|spot|trends)\/?$/);
+  // Pages were tested at /next-home, /next-storms, /next-spot, /next-trends
+  // and /next-floods; they are the real pages now.
+  const preview = req.path.match(/^\/(?:(vi|ko|zh|ja)\/)?next-(home|storms|spot|trends|floods)\/?$/);
   if (preview) return res.redirect(301, (preview[1] ? `/${preview[1]}/` : '/') + (preview[2] === 'home' ? '' : preview[2]));
   // Redesigned pages waiting for review (render.js PREVIEWS): hidden, not indexed.
   const test = req.path.match(/^\/(?:(vi|ko|zh|ja)\/)?([a-z-]+)$/);
@@ -91,13 +90,6 @@ app.use((req, res, next) => {
     res.set('Cache-Control', 'no-cache');
     res.set('X-Robots-Tag', 'noindex, nofollow');
     return res.type('html').send(pages.get(PREVIEWS[test[2]].page, test[1] || 'en', { preview: test[2] }));
-  }
-  // The flood map, waiting for review: hidden, not indexed (see flood-test-page.js).
-  const flood = floodTestPage(req.path);
-  if (flood) {
-    res.set('Cache-Control', 'no-cache');
-    res.set('X-Robots-Tag', 'noindex, nofollow');
-    return res.sendFile(flood);
   }
   const route = resolvePath(req.path);
   if (!route) return next();
@@ -128,6 +120,7 @@ app.get('/sitemap.xml', (req, res) => {
     trends: dataDay,
     storms: storm?.updatedAt ? isoDay(Date.parse(storm.updatedAt)) : fileDay(view(PAGES.storms.view)),
     spot: fileDay(view(PAGES.spot.view)),
+    floods: fileDay(view('floods/en.html')),
     '/privacy': fileDay(pub('privacy.html')),
     '/terms': fileDay(pub('terms.html')),
   }));

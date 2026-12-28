@@ -43,10 +43,11 @@ body.exploring .top{transform:translateY(-110%)}
 .langs a[aria-current]{opacity:1;font-weight:800;border-bottom:2px solid currentColor}
 .menu-btn{display:none;height:44px;padding:0 16px;background:transparent;border:1.5px solid currentColor;font-weight:600;font-size:14px}
 .top:not(.solid) .menu-btn{background:#fff;color:#0b1d24;border-color:#fff}
-@media (max-width:860px){
+@media (max-width:860px){.ex-bottom{right:52px}}
+/* Five links and the languages need this much room on one line in Vietnamese */
+@media (max-width:1180px){
   .menu-btn{display:block}
-  .ex-bottom{right:52px}
-  .nav{position:absolute;top:68px;left:0;right:0;flex-direction:column;align-items:stretch;gap:0;background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);padding:8px 16px 16px;display:none}
+  .nav{position:absolute;top:68px;left:0;right:0;flex-direction:column;align-items:stretch;gap:0;background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);padding:8px clamp(16px,4vw,40px) 16px;display:none}
   .top.open .nav{display:flex}
   .nav a{min-height:52px;border-bottom:1px solid var(--line);font-size:17px}
   .langs{border-left:0;padding:14px 0 0}
@@ -67,6 +68,7 @@ body.exploring .hero .maplibregl-ctrl-bottom-right{bottom:0}
 .glow{position:absolute;left:4%;top:-22%;width:74%;height:70%;background:radial-gradient(closest-side,rgba(255,176,96,.6),rgba(255,176,96,0));opacity:var(--glow);mix-blend-mode:screen;pointer-events:none;transition:opacity 1.2s}
 .scrim-top{position:absolute;left:0;right:0;top:0;height:180px;background:linear-gradient(rgba(6,14,20,.7),rgba(6,14,20,.42) 40%,rgba(6,14,20,0));pointer-events:none}
 .top:not(.solid) .nav{text-shadow:0 1px 10px rgba(0,0,0,.55)}
+.top.open .nav{text-shadow:none}
 .live.stale .dot{background:#ffb347;animation:none}
 .scrim{position:absolute;left:0;right:0;bottom:0;height:66%;background:linear-gradient(to top,var(--scrim-a) 0%,var(--scrim-b) 42%,rgba(0,0,0,0) 100%);pointer-events:none;transition:opacity .4s}
 .hero-copy{position:absolute;left:clamp(16px,4vw,56px);right:clamp(16px,4vw,56px);bottom:calc(40px + clamp(20px,4vh,44px));pointer-events:none;transition:opacity .4s,transform .5s var(--ease)}

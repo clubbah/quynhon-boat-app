@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh" data-ui="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!--@head-->
+  <meta name="robots" content="index, follow">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=2">
+  <!-- Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-6Q874P6V67"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-6Q874P6V67');</script>
+  <meta name="theme-color" content="#0b1d24">
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- quynhonlife.com's own stylesheets; snapshots in theme/ for working here -->
+  <link rel="stylesheet" href="/css/home.css?v=4" >
+  <link rel="stylesheet" href="/css/storm-page.css?v=3" >
+  <script type="module" crossorigin src="/flood/assets/index-q5MT_hY4.js"></script>
+  <link rel="stylesheet" crossorigin href="/flood/assets/index-NntMynph.css">
+</head>
+<body class="flood-page">
+<a class="skip" href="#colours">直接看颜色说明</a>
+
+<header class="top" id="top">
+  <a class="brand" href="/">Quy Nhon Life</a>
+  <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav">菜单</button>
+  <nav class="nav" id="nav" aria-label="主导航">
+    <a href="/">实时地图</a>
+    <a href="/storms">台风追踪</a>
+    <a href="/floods" class="on" aria-current="page">淹水地图</a>
+    <a href="/trends">港口数据</a>
+    <a href="/spot">那是什么船？</a>
+    <div class="langs" id="lang-switcher"><!--@langs--></div>
+  </nav>
+</header>
+
+<main>
+<div class="hero-wrap">
+<section class="hero" id="hero" aria-label="归仁曾经淹水的区域地图">
+  <div id="map"></div>
+  <div class="scrim-top" aria-hidden="true"></div>
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="scrim-side" aria-hidden="true"></div>
+
+  <div class="hero-copy">
+    <h1><span class="h1-kicker">淹水地图</span><span class="h1-main">归仁哪些地方被淹过？</span></h1>
+    <p class="sub">点一下地图，就能查看那里的淹水情况。</p>
+    <div class="actions">
+      <button class="btn btn-primary" id="exploreBtn" type="button">浏览地图</button>
+      <a class="btn btn-ghost" href="#colours">怎么看地图</a>
+    </div>
+  </div>
+
+  <div class="hero-foot">
+    <span class="credit">淹水数据：Copernicus（欧盟）、UNOSAT（联合国）。地图：© OpenStreetMap</span>
+    <span class="credit" data-news="fl_foot_news"></span>
+  </div>
+
+  <div class="explore-ui">
+    <div class="ex-top">
+      <button class="btn btn-primary" id="exitBtn" type="button">返回页面</button>
+    </div>
+    <div class="ex-bottom">
+      <div class="chips" id="modes" role="group" aria-label="切换地图内容">
+        <button type="button" class="chip on" data-mode="extent" aria-pressed="true">淹水范围</button>
+        <button type="button" class="chip" data-mode="depth" aria-pressed="false">水深</button>
+        <button type="button" class="chip" data-mode="2025" aria-pressed="false">2025</button>
+        <button type="button" class="chip" data-mode="2022" aria-pressed="false">2022</button>
+        <button type="button" class="chip" data-mode="2020" aria-pressed="false">2020</button>
+        <button type="button" class="chip" data-mode="2017" aria-pressed="false">2017</button>
+        <button type="button" class="chip" data-mode="2016" aria-pressed="false">2016</button>
+      </div>
+      <div class="key" id="key">
+        <ul id="legend"></ul>
+        <label id="newsRow"><input type="checkbox" id="newsToggle" checked><i class="dot-news" aria-hidden="true"></i><i class="dash-news" aria-hidden="true"></i><span>新闻报道过</span></label>
+        <p id="keyNote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<section class="sec" id="colours">
+  <div class="wrap">
+    <p class="kicker rv">怎么看地图</p>
+    <h2 class="big rv">各种颜色代表什么</h2>
+    <div class="levels">
+      <div class="lv rv"><h3><span class="tag tag-seen">卫星拍到淹水</span></h3><p><b>卫星拍到过这里有水。</b> <span>汇总了2016、2017、2020、2022和2025年的五次洪水，原有的河流湖泊不算在内。</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-modelled">推测淹过水</span></h3><p><b>卫星没拍到水，但很可能被淹过。</b> <span>由欧盟的地球观测计划“哥白尼”（Copernicus）根据地势高低和周边淹水情况，对2025年洪水作出的推算。</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-news">新闻报道过</span></h3><p><b>报纸报道过这里淹水。</b> <span>圆点是大致位置。虚线表示这条路淹过水，但报道没说具体是哪一段。</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-none">没标颜色</span></h3><p><b>卫星资料和新闻里都没有发现淹水。</b> <span>不过楼房密集的地方，卫星经常拍不到积水，所以这些地方也可能淹过。</span></p></div>
+    </div>
+    <p class="fine rv">Quy Nhon Life是独立网站，与政府部门无关。</p>
+  </div>
+</section>
+
+<section class="sec" id="limits" style="padding-top:0">
+  <div class="wrap">
+    <p class="kicker rv">关于数据</p>
+    <h2 class="big rv">这些数据是怎么来的？</h2>
+    <div class="facts">
+      <div class="rv"><h3>统计了哪几次洪水</h3><p><span>2016年12月、2017年11月、2020年10月、2022年10月和2025年11月，一共五次。其中2025年最严重：Hà Thanh河在Diêu Trì站的水位涨到7.4米，比2009年的最高纪录还高出23厘米。</span> <span>来源</span>: <a href="https://vi.wikipedia.org/wiki/L%C5%A9_l%E1%BB%A5t_mi%E1%BB%81n_Trung_Vi%E1%BB%87t_Nam_2025" target="_blank" rel="noopener">Wikipedia</a></p></div>
+      <div class="rv"><h3>卫星图</h3><p>一张卫星图只能记录拍摄那一刻的情况，不一定赶上水位最高的时候。2025年的图就是洪峰过后才拍的。</p></div>
+      <div class="rv"><h3>市中心</h3><p>楼房太密，雷达很难分辨哪里有积水，所以市中心可能有不少淹水的地方没有显示出来。</p></div>
+      <div class="rv"><h3>排水不畅、涨潮和山体滑坡</h3><p>标了颜色的区域没有包括这几种情况，有些可以在新闻里看到。</p></div>
+      <div class="rv"><h3>地图准不准？</h3><p>2020年洪水过后，有人实地测量了101处水痕。拿来和这张地图对照，88处落在标了颜色的区域内，其余13处也都在100米以内。</p></div>
+      <div class="rv"><h3>新闻</h3><p data-news="fl_a6"></p></div>
+    </div>
+    <details class="unplaced" id="unplaced"><summary>报道过、但没能标到地图上的地方</summary><p>报纸提到过这些地方，但没能查到具体位置。</p><div id="unplaced-list"></div></details>
+    <p class="fine rv">洪水地图与水深：© European Union, Copernicus Emergency Management Service (EMSR848), 2025。以往洪水：UNOSAT (CC BY-SA)。街道地图：© OpenStreetMap贡献者、Protomaps。新闻：见各条报道的链接。 去除山体阴影所用数据：Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div><b style="color:var(--ink)">Quy Nhon Life</b> · <span>关注越南中部的海域</span></div>
+  <div><a href="/privacy">隐私政策</a> · <a href="/terms">服务条款</a> · <a href="/status">系统状态</a> · <a href="mailto:hello@quynhonlife.com">联系我们</a></div>
+</footer>
+
+<aside class="card" id="card" aria-label="所选地点的情况" aria-live="polite" inert></aside>
+<div class="problem" id="problem" role="alert" hidden></div>
+</body>
+</html>

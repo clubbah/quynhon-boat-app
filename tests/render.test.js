@@ -85,7 +85,7 @@ describe('HTML helpers', () => {
 
 describe('page head', () => {
   it('has a self canonical, all five hreflang links and x-default to English', () => {
-    for (const page of ['home', 'storms', 'trends', 'spot']) {
+    for (const page of ['home', 'storms', 'floods', 'trends', 'spot']) {
       for (const lang of LANGS) {
         const head = headTags(page, lang);
         expect(head).toContain(`<link rel="canonical" href="${urlFor(page, lang)}">`);

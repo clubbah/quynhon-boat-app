@@ -1,7 +1,7 @@
 /**
  * Page addresses for every language.
  *
- * English lives at the bare address (/, /storms, /trends, /spot). The other
+ * English lives at the bare address (/, /storms, /floods, /trends, /spot). The other
  * four languages get a prefix: /vi/, /vi/storms, /ko/trends and so on.
  * Canonical tags, hreflang sets, the sitemap, the flag switcher and link
  * prefixing all read from this one table.
@@ -18,6 +18,10 @@ export const DEFAULT_LANG = 'en';
 export const PAGES = {
   home: { path: '/', view: 'home.html' },
   storms: { path: '/storms', view: 'storm-next.html' },
+  // Built in its own project and copied here ready-made, one file per language,
+  // with its scripts and map data in public/flood/. Don't edit those files here:
+  // the next copy overwrites them. The server fills in only the head and language links.
+  floods: { path: '/floods', view: 'floods/{lang}.html' },
   trends: { path: '/trends', view: 'trends-next.html' },
   spot: { path: '/spot', view: 'spot-next.html' },
 };
@@ -78,11 +82,11 @@ export function resolvePath(path) {
 
 /**
  * Point same-site links in rendered HTML at the page language: href="/storms"
- * becomes href="/vi/storms". Only the four localized pages are rewritten;
+ * becomes href="/vi/storms". Only the localized pages are rewritten;
  * /privacy, /terms, /status, files and /api/ keep their address.
  */
 export function localizeLinks(html, lang) {
   if (!lang || lang === DEFAULT_LANG) return html;
-  return html.replace(/href="(\/(?:storms|trends|spot)?)([?#][^"]*)?"/g, (m, p, rest = '') =>
+  return html.replace(/href="(\/(?:storms|floods|trends|spot)?)([?#][^"]*)?"/g, (m, p, rest = '') =>
     `href="${localizedPath(lang, p)}${rest}"`);
 }

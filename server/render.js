@@ -1,7 +1,7 @@
 /**
  * Server-side page rendering.
  *
- * The four public pages (home, /storms, /trends, /spot) are HTML templates in
+ * The public pages (home, /storms, /floods, /trends, /spot) are HTML templates in
  * server/views/. For each request we fill in:
  *   - every data-i18n string in the page's language,
  *   - the live values (weather, vessel counts, sunset, storm status, Port
@@ -412,7 +412,7 @@ export function loadView(file) {
  * fall back to a placeholder.
  */
 export function renderPage(page, lang, data = {}, { now = new Date(), template, preview } = {}) {
-  let html = template ?? loadView(preview ? PREVIEWS[preview].view : PAGES[page].view);
+  let html = template ?? loadView((preview ? PREVIEWS[preview].view : PAGES[page].view).replace('{lang}', lang));
   html = html.replace(/<html lang="[^"]*"/, `<html lang="${lang}"`);
   html = applyI18n(html, lang);
 
@@ -460,6 +460,7 @@ export function createPageRenderer(sources, { ttlMs = 60 * 1000, incompleteTtlMs
     storms: ['storm', 'weather'],
     trends: ['trends'],
     spot: [],
+    floods: [],
   };
 
   function gather(page) {

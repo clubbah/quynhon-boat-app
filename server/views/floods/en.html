@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" data-ui="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!--@head-->
+  <meta name="robots" content="index, follow">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=2">
+  <!-- Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-6Q874P6V67"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-6Q874P6V67');</script>
+  <meta name="theme-color" content="#0b1d24">
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- quynhonlife.com's own stylesheets; snapshots in theme/ for working here -->
+  <link rel="stylesheet" href="/css/home.css?v=4" >
+  <link rel="stylesheet" href="/css/storm-page.css?v=3" >
+  <script type="module" crossorigin src="/flood/assets/index-q5MT_hY4.js"></script>
+  <link rel="stylesheet" crossorigin href="/flood/assets/index-NntMynph.css">
+</head>
+<body class="flood-page">
+<a class="skip" href="#colours">Skip to what the colours mean</a>
+
+<header class="top" id="top">
+  <a class="brand" href="/">Quy Nhon Life</a>
+  <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+  <nav class="nav" id="nav" aria-label="Main">
+    <a href="/">Live map</a>
+    <a href="/storms">Storm tracker</a>
+    <a href="/floods" class="on" aria-current="page">Flood map</a>
+    <a href="/trends">Port in numbers</a>
+    <a href="/spot">What's that boat?</a>
+    <div class="langs" id="lang-switcher"><!--@langs--></div>
+  </nav>
+</header>
+
+<main>
+<div class="hero-wrap">
+<section class="hero" id="hero" aria-label="Map of flood zones in Quy Nhon">
+  <div id="map"></div>
+  <div class="scrim-top" aria-hidden="true"></div>
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="scrim-side" aria-hidden="true"></div>
+
+  <div class="hero-copy">
+    <h1><span class="h1-kicker">Flood map</span><span class="h1-main">Quy Nhon flood zones</span></h1>
+    <p class="sub">See which parts of the city have flooded. Tap any spot for details.</p>
+    <div class="actions">
+      <button class="btn btn-primary" id="exploreBtn" type="button">Explore the map</button>
+      <a class="btn btn-ghost" href="#colours">How to read it</a>
+    </div>
+  </div>
+
+  <div class="hero-foot">
+    <span class="credit">Flood data: Copernicus (EU), UNOSAT (UN). Map: © OpenStreetMap</span>
+    <span class="credit" data-news="fl_foot_news"></span>
+  </div>
+
+  <div class="explore-ui">
+    <div class="ex-top">
+      <button class="btn btn-primary" id="exitBtn" type="button">Back to the page</button>
+    </div>
+    <div class="ex-bottom">
+      <div class="chips" id="modes" role="group" aria-label="Choose what the map shows">
+        <button type="button" class="chip on" data-mode="extent" aria-pressed="true">Flood zones</button>
+        <button type="button" class="chip" data-mode="depth" aria-pressed="false">Water depth</button>
+        <button type="button" class="chip" data-mode="2025" aria-pressed="false">2025</button>
+        <button type="button" class="chip" data-mode="2022" aria-pressed="false">2022</button>
+        <button type="button" class="chip" data-mode="2020" aria-pressed="false">2020</button>
+        <button type="button" class="chip" data-mode="2017" aria-pressed="false">2017</button>
+        <button type="button" class="chip" data-mode="2016" aria-pressed="false">2016</button>
+      </div>
+      <div class="key" id="key">
+        <ul id="legend"></ul>
+        <label id="newsRow"><input type="checkbox" id="newsToggle" checked><i class="dot-news" aria-hidden="true"></i><i class="dash-news" aria-hidden="true"></i><span>Reported in the news</span></label>
+        <p id="keyNote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<section class="sec" id="colours">
+  <div class="wrap">
+    <p class="kicker rv">How to read this map</p>
+    <h2 class="big rv">What the colours mean</h2>
+    <div class="levels">
+      <div class="lv rv"><h3><span class="tag tag-seen">Seen flooded by satellite</span></h3><p><b>A satellite has picked up water here.</b> <span>This covers five floods: 2016, 2017, 2020, 2022 and 2025. Rivers and lakes are left out.</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-modelled">Estimated flooded</span></h3><p><b>Probably flooded, but no satellite image shows water.</b> <span>Estimated for the 2025 flood by Copernicus, the EU's mapping service, from the ground height and the flooding nearby.</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-news">Reported in the news</span></h3><p><b>A newspaper reported flooding here.</b> <span>A dot is an approximate spot. A dashed line is a street where the article didn't say which part flooded.</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-none">No colour</span></h3><p><b>No flooding mapped or reported.</b> <span>It may still have flooded, because satellites often miss water between buildings.</span></p></div>
+    </div>
+    <p class="fine rv">Quy Nhon Life is independent and not a government website.</p>
+  </div>
+</section>
+
+<section class="sec" id="limits" style="padding-top:0">
+  <div class="wrap">
+    <p class="kicker rv">About the data</p>
+    <h2 class="big rv">Where the information comes from</h2>
+    <div class="facts">
+      <div class="rv"><h3>Floods included</h3><p><span>December 2016, November 2017, October 2020, October 2022 and November 2025. The 2025 flood set the record: the Ha Thanh river reached 7.4 m at Dieu Tri, 23 cm above the 2009 high.</span> <span>Source</span>: <a href="https://vi.wikipedia.org/wiki/L%C5%A9_l%E1%BB%A5t_mi%E1%BB%81n_Trung_Vi%E1%BB%87t_Nam_2025" target="_blank" rel="noopener">Wikipedia</a></p></div>
+      <div class="rv"><h3>Satellite images</h3><p>Each image shows one moment, so it can miss the highest water. The 2025 images were taken after the peak.</p></div>
+      <div class="rv"><h3>City centre</h3><p>Radar has trouble picking up water between closely packed buildings, so a lot of flooding in the centre may be missing.</p></div>
+      <div class="rv"><h3>Drains, tides and landslides</h3><p>The coloured areas don't include these. Some appear in the news reports.</p></div>
+      <div class="rv"><h3>Accuracy</h3><p>We compared the map with 101 surveyed flood marks from the 2020 flood. 88 are inside the coloured area and the other 13 are within 100 m of it.</p></div>
+      <div class="rv"><h3>News reports</h3><p data-news="fl_a6"></p></div>
+    </div>
+    <details class="unplaced" id="unplaced"><summary>Reported places not shown on the map</summary><p>Newspapers named these places, but we couldn't find an exact location for them.</p><div id="unplaced-list"></div></details>
+    <p class="fine rv">Flood map and depth: © European Union, Copernicus Emergency Management Service (EMSR848), 2025. Earlier floods: UNOSAT (CC BY-SA). Street map: © OpenStreetMap contributors, Protomaps. News: linked in each report. Mountain shadows removed using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div><b style="color:var(--ink)">Quy Nhon Life</b> · <span>Tracking the waters of central Vietnam</span></div>
+  <div><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a> · <a href="/status">System Status</a> · <a href="mailto:hello@quynhonlife.com">Contact</a></div>
+</footer>
+
+<aside class="card" id="card" aria-label="About this spot" aria-live="polite" inert></aside>
+<div class="problem" id="problem" role="alert" hidden></div>
+</body>
+</html>

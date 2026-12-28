@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja" data-ui="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!--@head-->
+  <meta name="robots" content="index, follow">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=2">
+  <!-- Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-6Q874P6V67"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-6Q874P6V67');</script>
+  <meta name="theme-color" content="#0b1d24">
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- quynhonlife.com's own stylesheets; snapshots in theme/ for working here -->
+  <link rel="stylesheet" href="/css/home.css?v=4" >
+  <link rel="stylesheet" href="/css/storm-page.css?v=3" >
+  <script type="module" crossorigin src="/flood/assets/index-q5MT_hY4.js"></script>
+  <link rel="stylesheet" crossorigin href="/flood/assets/index-NntMynph.css">
+</head>
+<body class="flood-page">
+<a class="skip" href="#colours">色の説明へ</a>
+
+<header class="top" id="top">
+  <a class="brand" href="/">Quy Nhon Life</a>
+  <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav">メニュー</button>
+  <nav class="nav" id="nav" aria-label="メイン">
+    <a href="/">ライブマップ</a>
+    <a href="/storms">台風トラッカー</a>
+    <a href="/floods" class="on" aria-current="page">浸水マップ</a>
+    <a href="/trends">数字で見る港</a>
+    <a href="/spot">あの船は何？</a>
+    <div class="langs" id="lang-switcher"><!--@langs--></div>
+  </nav>
+</header>
+
+<main>
+<div class="hero-wrap">
+<section class="hero" id="hero" aria-label="クイニョンで過去に浸水した場所の地図">
+  <div id="map"></div>
+  <div class="scrim-top" aria-hidden="true"></div>
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="scrim-side" aria-hidden="true"></div>
+
+  <div class="hero-copy">
+    <h1><span class="h1-kicker">浸水マップ</span><span class="h1-main">クイニョンで浸水した場所</span></h1>
+    <p class="sub">気になるところをタップすると、過去の浸水の様子がわかります。</p>
+    <div class="actions">
+      <button class="btn btn-primary" id="exploreBtn" type="button">地図を見る</button>
+      <a class="btn btn-ghost" href="#colours">地図の見方</a>
+    </div>
+  </div>
+
+  <div class="hero-foot">
+    <span class="credit">浸水データ：Copernicus（EU）、UNOSAT（国連）。地図：© OpenStreetMap</span>
+    <span class="credit" data-news="fl_foot_news"></span>
+  </div>
+
+  <div class="explore-ui">
+    <div class="ex-top">
+      <button class="btn btn-primary" id="exitBtn" type="button">ページに戻る</button>
+    </div>
+    <div class="ex-bottom">
+      <div class="chips" id="modes" role="group" aria-label="地図の表示を切り替える">
+        <button type="button" class="chip on" data-mode="extent" aria-pressed="true">浸水した範囲</button>
+        <button type="button" class="chip" data-mode="depth" aria-pressed="false">浸水の深さ</button>
+        <button type="button" class="chip" data-mode="2025" aria-pressed="false">2025</button>
+        <button type="button" class="chip" data-mode="2022" aria-pressed="false">2022</button>
+        <button type="button" class="chip" data-mode="2020" aria-pressed="false">2020</button>
+        <button type="button" class="chip" data-mode="2017" aria-pressed="false">2017</button>
+        <button type="button" class="chip" data-mode="2016" aria-pressed="false">2016</button>
+      </div>
+      <div class="key" id="key">
+        <ul id="legend"></ul>
+        <label id="newsRow"><input type="checkbox" id="newsToggle" checked><i class="dot-news" aria-hidden="true"></i><i class="dash-news" aria-hidden="true"></i><span>ニュースで報道</span></label>
+        <p id="keyNote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<section class="sec" id="colours">
+  <div class="wrap">
+    <p class="kicker rv">地図の見方</p>
+    <h2 class="big rv">それぞれの色の意味</h2>
+    <div class="levels">
+      <div class="lv rv"><h3><span class="tag tag-seen">衛星で浸水を確認</span></h3><p><b>衛星画像で浸水が確認された場所です。</b> <span>2016年、2017年、2020年、2022年、2025年の洪水をまとめて表示しています。もともとある川や湖は含みません。</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-modelled">浸水したと推定</span></h3><p><b>衛星画像には写っていないものの、浸水した可能性が高い場所です。</b> <span>EUの地球観測プログラム「コペルニクス」が、土地の高さと周辺の浸水状況をもとに、2025年の洪水について推定したものです。</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-news">ニュースで報道</span></h3><p><b>浸水したと新聞で報じられた場所です。</b> <span>点はおおよその位置です。破線は、浸水が報じられたものの、どの区間かまでは記事に書かれていない通りです。</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-none">色なし</span></h3><p><b>衛星データでもニュースでも、浸水が確認されていない場所です。</b> <span>ただし、建物の多い場所では衛星が水をとらえられないことも多く、実際には浸水していた可能性もあります。</span></p></div>
+    </div>
+    <p class="fine rv">Quy Nhon Lifeは独立したサイトで、行政機関とは関係ありません。</p>
+  </div>
+</section>
+
+<section class="sec" id="limits" style="padding-top:0">
+  <div class="wrap">
+    <p class="kicker rv">データについて</p>
+    <h2 class="big rv">どんなデータを使っていますか？</h2>
+    <div class="facts">
+      <div class="rv"><h3>対象にした洪水</h3><p><span>2016年12月、2017年11月、2020年10月、2022年10月、2025年11月の5回です。なかでも2025年は過去最大で、ハータイン川（Hà Thanh）の水位はジエウチ（Diêu Trì）で7.4mに達し、2009年の最高記録を23cm上回りました。</span> <span>出典</span>: <a href="https://vi.wikipedia.org/wiki/L%C5%A9_l%E1%BB%A5t_mi%E1%BB%81n_Trung_Vi%E1%BB%87t_Nam_2025" target="_blank" rel="noopener">Wikipedia</a></p></div>
+      <div class="rv"><h3>衛星画像</h3><p>衛星画像に写るのは撮影した瞬間の様子だけなので、水位が最も高かったときを逃している場合があります。2025年の画像も、ピークを過ぎてから撮影されたものです。</p></div>
+      <div class="rv"><h3>市の中心部</h3><p>建物が密集していると、衛星のレーダーでは水を見分けにくくなります。そのため中心部では、地図に出ていない浸水が多い可能性があります。</p></div>
+      <div class="rv"><h3>排水不良・満潮・土砂崩れ</h3><p>色の付いた範囲には反映されていません。一部はニュースで確認できます。</p></div>
+      <div class="rv"><h3>どのくらい正確？</h3><p>2020年の洪水後に現地で測量された浸水の跡101か所と照らし合わせました。88か所は色の付いた範囲内にあり、残りの13か所も100m以内に収まっています。</p></div>
+      <div class="rv"><h3>ニュース</h3><p data-news="fl_a6"></p></div>
+    </div>
+    <details class="unplaced" id="unplaced"><summary>報道はあるが、地図に載せられなかった場所</summary><p>新聞に名前は出ているものの、正確な場所を特定できなかったところです。</p><div id="unplaced-list"></div></details>
+    <p class="fine rv">浸水マップと深さ：© European Union, Copernicus Emergency Management Service (EMSR848), 2025。過去の洪水：UNOSAT (CC BY-SA)。道路地図：© OpenStreetMap contributors、Protomaps。報道：各項目のリンクを参照。 山の影の除去に使用したデータ：Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div><b style="color:var(--ink)">Quy Nhon Life</b> · <span>ベトナム中部の海を見守っています</span></div>
+  <div><a href="/privacy">プライバシーポリシー</a> · <a href="/terms">利用規約</a> · <a href="/status">システム状況</a> · <a href="mailto:hello@quynhonlife.com">お問い合わせ</a></div>
+</footer>
+
+<aside class="card" id="card" aria-label="選んだ場所の情報" aria-live="polite" inert></aside>
+<div class="problem" id="problem" role="alert" hidden></div>
+</body>
+</html>

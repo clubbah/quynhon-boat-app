@@ -12,6 +12,7 @@ const xmlEsc = (s) => String(s).replace(/[&<>"']/g, (c) =>
 const PAGE_META = {
   home: { changefreq: 'hourly', priority: '1.0' },
   storms: { changefreq: 'hourly', priority: '0.9' },
+  floods: { changefreq: 'weekly', priority: '0.8' },
   trends: { changefreq: 'daily', priority: '0.7' },
   spot: { changefreq: 'monthly', priority: '0.6' },
 };
@@ -22,7 +23,7 @@ export const ENGLISH_ONLY = [
 ];
 
 /**
- * lastmod: { home: 'YYYY-MM-DD', storms, trends, spot, '/privacy', '/terms' }
+ * lastmod: { home: 'YYYY-MM-DD', storms, floods, trends, spot, '/privacy', '/terms' }
  */
 export function buildSitemap(lastmod = {}) {
   const out = [

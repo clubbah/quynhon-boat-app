@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/home.css?v=3">
+  <link rel="stylesheet" href="/css/home.css?v=4">
   <link rel="stylesheet" href="/css/trends-page.css?v=1">
 </head>
 <body>
@@ -34,6 +34,7 @@
   <nav class="nav" id="nav" data-i18n-aria="h_nav_aria" aria-label="Main">
     <a href="/" data-i18n="h_nav_map">Live map</a>
     <a href="/storms" data-i18n="h_nav_storms">Storm tracker</a>
+    <a href="/floods" data-i18n="h_nav_floods">Flood map</a>
     <a href="/trends" class="on" aria-current="page" data-i18n="h_nav_trends">Port in numbers</a>
     <a href="/spot" data-i18n="h_nav_spot">What's that boat?</a>
     <div class="langs" id="lang-switcher"><!--@langs--></div>
@@ -96,7 +97,7 @@
 </footer>
 
 <script type="module">
-  import { t, tType, getLang, bindLangSwitcher } from '/js/i18n.js?v=39';
+  import { t, tType, getLang, bindLangSwitcher } from '/js/i18n.js?v=40';
   import { trendsSections } from '/js/trends-view.js?v=2';
   import { skyNow } from '/next/core.js?v=1';
 

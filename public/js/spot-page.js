@@ -1,7 +1,7 @@
 /* "What's that boat?" page (server/views/spot-next.html).
    The server renders the page text in its language; this script draws the
    look-around view, the list of ships and runs the phone compass. */
-import { t, getLang, getLocale, bindLangSwitcher, tType } from '/js/i18n.js?v=39';
+import { t, getLang, getLocale, bindLangSwitcher, tType } from '/js/i18n.js?v=40';
 import { compassWord as compassWordTr, agoText as agoTextTr, typeAndCountry } from '/js/home-view.js?v=1';
 import { compassShort } from '/js/storm-view.js?v=1';
 import { KEY, QN, reduced, $, el, clamp, skyNow, toast, getJSON, cleanName, bucket, validDeg, isShip, flagImg, haversineKm, bearingDeg, angleDelta, shipThumb } from '/next/core.js?v=1';

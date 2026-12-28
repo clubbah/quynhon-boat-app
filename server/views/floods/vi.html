@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="vi" data-ui="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!--@head-->
+  <meta name="robots" content="index, follow">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=2">
+  <!-- Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-6Q874P6V67"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-6Q874P6V67');</script>
+  <meta name="theme-color" content="#0b1d24">
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- quynhonlife.com's own stylesheets; snapshots in theme/ for working here -->
+  <link rel="stylesheet" href="/css/home.css?v=4" >
+  <link rel="stylesheet" href="/css/storm-page.css?v=3" >
+  <script type="module" crossorigin src="/flood/assets/index-q5MT_hY4.js"></script>
+  <link rel="stylesheet" crossorigin href="/flood/assets/index-NntMynph.css">
+</head>
+<body class="flood-page">
+<a class="skip" href="#colours">Đến phần giải thích màu sắc</a>
+
+<header class="top" id="top">
+  <a class="brand" href="/">Quy Nhon Life</a>
+  <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+  <nav class="nav" id="nav" aria-label="Chính">
+    <a href="/">Bản đồ trực tiếp</a>
+    <a href="/storms">Theo dõi bão</a>
+    <a href="/floods" class="on" aria-current="page">Bản đồ ngập</a>
+    <a href="/trends">Cảng qua các con số</a>
+    <a href="/spot">Tàu gì đây?</a>
+    <div class="langs" id="lang-switcher"><!--@langs--></div>
+  </nav>
+</header>
+
+<main>
+<div class="hero-wrap">
+<section class="hero" id="hero" aria-label="Bản đồ các vùng từng ngập ở Quy Nhơn">
+  <div id="map"></div>
+  <div class="scrim-top" aria-hidden="true"></div>
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="scrim-side" aria-hidden="true"></div>
+
+  <div class="hero-copy">
+    <h1><span class="h1-kicker">Bản đồ ngập</span><span class="h1-main">Quy Nhơn từng ngập ở đâu?</span></h1>
+    <p class="sub">Xem những khu từng bị ngập trong thành phố. Bấm vào bản đồ để xem từng chỗ.</p>
+    <div class="actions">
+      <button class="btn btn-primary" id="exploreBtn" type="button">Xem bản đồ</button>
+      <a class="btn btn-ghost" href="#colours">Cách đọc bản đồ</a>
+    </div>
+  </div>
+
+  <div class="hero-foot">
+    <span class="credit">Dữ liệu ngập: Copernicus (EU), UNOSAT (LHQ). Bản đồ: © OpenStreetMap</span>
+    <span class="credit" data-news="fl_foot_news"></span>
+  </div>
+
+  <div class="explore-ui">
+    <div class="ex-top">
+      <button class="btn btn-primary" id="exitBtn" type="button">Quay lại trang</button>
+    </div>
+    <div class="ex-bottom">
+      <div class="chips" id="modes" role="group" aria-label="Chọn lớp bản đồ">
+        <button type="button" class="chip on" data-mode="extent" aria-pressed="true">Vùng ngập</button>
+        <button type="button" class="chip" data-mode="depth" aria-pressed="false">Độ sâu ngập</button>
+        <button type="button" class="chip" data-mode="2025" aria-pressed="false">2025</button>
+        <button type="button" class="chip" data-mode="2022" aria-pressed="false">2022</button>
+        <button type="button" class="chip" data-mode="2020" aria-pressed="false">2020</button>
+        <button type="button" class="chip" data-mode="2017" aria-pressed="false">2017</button>
+        <button type="button" class="chip" data-mode="2016" aria-pressed="false">2016</button>
+      </div>
+      <div class="key" id="key">
+        <ul id="legend"></ul>
+        <label id="newsRow"><input type="checkbox" id="newsToggle" checked><i class="dot-news" aria-hidden="true"></i><i class="dash-news" aria-hidden="true"></i><span>Báo chí từng đưa tin</span></label>
+        <p id="keyNote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<section class="sec" id="colours">
+  <div class="wrap">
+    <p class="kicker rv">Cách đọc bản đồ</p>
+    <h2 class="big rv">Các màu trên bản đồ</h2>
+    <div class="levels">
+      <div class="lv rv"><h3><span class="tag tag-seen">Ngập theo ảnh vệ tinh</span></h3><p><b>Vệ tinh từng chụp được nước ở đây.</b> <span>Tổng hợp từ năm trận lũ các năm 2016, 2017, 2020, 2022 và 2025. Sông, hồ có sẵn không tính.</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-modelled">Ngập theo ước tính</span></h3><p><b>Nhiều khả năng từng ngập, dù vệ tinh không chụp được nước.</b> <span>Đây là ước tính của Copernicus, chương trình quan sát Trái Đất của EU, cho trận lũ năm 2025, dựa trên độ cao mặt đất và các vùng ngập xung quanh.</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-news">Báo chí từng đưa tin</span></h3><p><b>Báo chí từng đưa tin nơi này bị ngập.</b> <span>Chấm tròn là vị trí gần đúng. Nét đứt là tuyến đường có ngập nhưng bài báo không nói rõ đoạn nào.</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-none">Không tô màu</span></h3><p><b>Chưa thấy ngập trên ảnh vệ tinh hay trên báo.</b> <span>Những chỗ này vẫn có thể từng ngập, vì vệ tinh hay bỏ sót nước ở khu nhà cửa san sát.</span></p></div>
+    </div>
+    <p class="fine rv">Quy Nhon Life là trang độc lập, không thuộc cơ quan nhà nước.</p>
+  </div>
+</section>
+
+<section class="sec" id="limits" style="padding-top:0">
+  <div class="wrap">
+    <p class="kicker rv">Về dữ liệu</p>
+    <h2 class="big rv">Dữ liệu này từ đâu ra?</h2>
+    <div class="facts">
+      <div class="rv"><h3>Những trận lũ được tính</h3><p><span>Tháng 12/2016, 11/2017, 10/2020, 10/2022 và 11/2025. Lớn nhất là trận lũ năm 2025: nước sông Hà Thanh tại trạm Diêu Trì lên tới 7,4 m, cao hơn đỉnh lũ lịch sử năm 2009 là 23 cm.</span> <span>Nguồn</span>: <a href="https://vi.wikipedia.org/wiki/L%C5%A9_l%E1%BB%A5t_mi%E1%BB%81n_Trung_Vi%E1%BB%87t_Nam_2025" target="_blank" rel="noopener">Wikipedia</a></p></div>
+      <div class="rv"><h3>Ảnh vệ tinh</h3><p>Mỗi ảnh chỉ ghi lại một thời điểm, nên có thể lỡ mất lúc nước lên cao nhất. Ảnh năm 2025 được chụp khi đỉnh lũ đã qua.</p></div>
+      <div class="rv"><h3>Khu trung tâm</h3><p>Nhà cửa san sát khiến radar khó nhận ra nước. Vì vậy ở trung tâm có thể còn nhiều chỗ ngập chưa hiện trên bản đồ.</p></div>
+      <div class="rv"><h3>Cống thoát nước, triều cường, sạt lở</h3><p>Các vùng tô màu chưa tính đến những trường hợp này. Một số vụ có trong phần tin báo chí.</p></div>
+      <div class="rv"><h3>Bản đồ chính xác đến đâu?</h3><p>Sau trận lũ năm 2020, người ta đã khảo sát 101 vết lũ. Đối chiếu với bản đồ này, 88 vết nằm trong vùng tô màu, 13 vết còn lại cách đó không quá 100 m.</p></div>
+      <div class="rv"><h3>Tin báo chí</h3><p data-news="fl_a6"></p></div>
+    </div>
+    <details class="unplaced" id="unplaced"><summary>Những nơi có tin ngập nhưng chưa đưa lên bản đồ</summary><p>Báo chí có nhắc đến những nơi này nhưng chưa xác định được vị trí cụ thể.</p><div id="unplaced-list"></div></details>
+    <p class="fine rv">Bản đồ ngập và độ sâu: © Liên minh châu Âu, Copernicus Emergency Management Service (EMSR848), 2025. Các trận lũ trước: UNOSAT (CC BY-SA). Bản đồ đường phố: © những người đóng góp OpenStreetMap, Protomaps. Tin báo chí: xem liên kết trong từng tin. Đã loại bóng núi bằng dữ liệu Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div><b style="color:var(--ink)">Quy Nhon Life</b> · <span>Theo dõi vùng biển miền Trung Việt Nam</span></div>
+  <div><a href="/privacy">Chính sách bảo mật</a> · <a href="/terms">Điều khoản sử dụng</a> · <a href="/status">Trạng thái hệ thống</a> · <a href="mailto:hello@quynhonlife.com">Liên hệ</a></div>
+</footer>
+
+<aside class="card" id="card" aria-label="Thông tin về chỗ này" aria-live="polite" inert></aside>
+<div class="problem" id="problem" role="alert" hidden></div>
+</body>
+</html>
