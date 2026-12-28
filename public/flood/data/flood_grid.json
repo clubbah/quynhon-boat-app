@@ -1,0 +1,25 @@
+{
+ "west": 109.05,
+ "south": 13.65,
+ "east": 109.35,
+ "north": 13.95,
+ "width": 3243,
+ "height": 3340,
+ "cell_m": 10.0,
+ "bits": {
+  "seen_nov21": 0,
+  "seen_nov25": 1,
+  "max_extent": 2,
+  "depth_class": 3,
+  "studied": 6,
+  "water": 7,
+  "flood_2016": 8,
+  "flood_2017": 9,
+  "flood_2020": 10,
+  "flood_2022": 11,
+  "image_2016": 12,
+  "image_2017": 13,
+  "image_2020": 14,
+  "image_2022": 15
+ }
+}

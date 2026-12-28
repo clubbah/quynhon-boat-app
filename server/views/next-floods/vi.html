@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi" data-ui="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bản đồ ngập lụt Quy Nhơn: nơi nào đã ngập tháng 11/2025 | Quy Nhon Life</title>
+  <meta name="description" content="Xem từng điểm ở Quy Nhơn: nước đã đến đâu trong trận lũ tháng 11/2025, độ sâu ước tính, các trận lũ từ năm 2016 và những nơi báo chí đưa tin ngập.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b1d24">
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- quynhonlife.com's own stylesheets; snapshots in theme/ for working here -->
+  <link rel="stylesheet" href="/css/home.css?v=3" >
+  <link rel="stylesheet" href="/css/storm-page.css?v=3" >
+  <script type="module" crossorigin src="/flood/assets/index-DWKy1FtN.js"></script>
+  <link rel="stylesheet" crossorigin href="/flood/assets/index-Bv-hh1CB.css">
+</head>
+<body class="flood-page">
+<a class="skip" href="#colours" data-i18n="fl_skip">Đến phần ý nghĩa các màu</a>
+
+<header class="top" id="top">
+  <a class="brand" href="/vi/">Quy Nhon Life</a>
+  <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav" data-i18n="h_menu">Menu</button>
+  <nav class="nav" id="nav" aria-label="Chính">
+    <a href="/vi/" data-i18n="h_nav_map">Bản đồ trực tiếp</a>
+    <a href="/vi/storms" data-i18n="h_nav_storms">Theo dõi bão</a>
+    <a href="/vi/next-floods" class="on" aria-current="page" data-i18n="fl_nav">Bản đồ ngập</a>
+    <a href="/vi/trends" data-i18n="h_nav_trends">Cảng qua các con số</a>
+    <a href="/vi/spot" data-i18n="h_nav_spot">Tàu gì đây?</a>
+    <div class="langs" id="lang-switcher"><a href="/next-floods" data-lang="en">EN</a><a href="/vi/next-floods" data-lang="vi" aria-current="true">VI</a><a href="/ko/next-floods" data-lang="ko">KO</a><a href="/zh/next-floods" data-lang="zh">ZH</a><a href="/ja/next-floods" data-lang="ja">JA</a></div>
+  </nav>
+</header>
+
+<main>
+<div class="hero-wrap">
+<section class="hero" id="hero" aria-label="Bản đồ ngập lụt ở Quy Nhơn">
+  <div id="map"></div>
+  <div class="scrim-top" aria-hidden="true"></div>
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="scrim-side" aria-hidden="true"></div>
+
+  <div class="hero-copy">
+    <h1><span class="h1-kicker" data-i18n="fl_nav">Bản đồ ngập</span><span class="h1-main" data-i18n="fl_title">Quy Nhơn đã ngập ở đâu</span></h1>
+    <p class="sub" data-i18n="fl_sub">Bản đồ trận lũ tháng 11/2025. Bấm vào một điểm để xem chi tiết.</p>
+    <div class="actions">
+      <button class="btn btn-primary" id="exploreBtn" type="button" data-i18n="h_explore">Xem bản đồ</button>
+      <a class="btn btn-ghost" href="#colours" data-i18n="fl_read">Cách đọc bản đồ</a>
+    </div>
+  </div>
+
+  <div class="hero-foot">
+    <span class="credit" data-i18n="fl_foot_data">Dữ liệu ngập: Copernicus (EU), UNOSAT (LHQ). Bản đồ: © OpenStreetMap</span>
+    <span class="credit" data-news="fl_foot_news"></span>
+  </div>
+
+  <div class="explore-ui">
+    <div class="ex-top">
+      <button class="btn btn-primary" id="exitBtn" type="button" data-i18n="h_back">Quay lại trang</button>
+    </div>
+    <div class="ex-bottom">
+      <div class="chips" id="modes" role="group" aria-label="Chọn nội dung hiển thị trên bản đồ">
+        <button type="button" class="chip on" data-mode="extent" aria-pressed="true" data-i18n="fl_mode_extent">Tháng 11/2025</button>
+        <button type="button" class="chip" data-mode="depth" aria-pressed="false" data-i18n="fl_mode_depth">Độ sâu 11/2025</button>
+        <button type="button" class="chip" data-mode="2022" aria-pressed="false" data-i18n="fl_mode_2022">10/2022</button>
+        <button type="button" class="chip" data-mode="2020" aria-pressed="false" data-i18n="fl_mode_2020">10/2020</button>
+        <button type="button" class="chip" data-mode="2017" aria-pressed="false" data-i18n="fl_mode_2017">11/2017</button>
+        <button type="button" class="chip" data-mode="2016" aria-pressed="false" data-i18n="fl_mode_2016">12/2016</button>
+      </div>
+      <div class="key" id="key">
+        <ul id="legend"></ul>
+        <label id="newsRow"><input type="checkbox" id="newsToggle" checked><i class="dot-news" aria-hidden="true"></i><i class="dash-news" aria-hidden="true"></i><span data-i18n="fl_news">Báo chí đưa tin ngập</span></label>
+        <p id="keyNote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<section class="sec" id="colours">
+  <div class="wrap">
+    <p class="kicker rv" data-i18n="fl_colours_kicker">Cách đọc bản đồ</p>
+    <h2 class="big rv" data-i18n="fl_colours_title">Ý nghĩa các màu</h2>
+    <div class="levels">
+      <div class="lv rv"><h3><span class="tag tag-seen" data-i18n="fl_seen">Vệ tinh thấy ngập</span></h3><p><b data-i18n="fl_l_seen_b">Vệ tinh thấy nước ở đây.</b> <span data-i18n="fl_l_seen_p">Theo ảnh radar chụp ngày 21/11 (05:36) và 25/11/2025 (00:50), không tính sông hồ.</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-modelled" data-i18n="fl_modelled">Ước tính có ngập</span></h3><p><b data-i18n="fl_l_modelled_b">Có khả năng đã ngập, nhưng vệ tinh không thấy nước.</b> <span data-i18n="fl_l_modelled_p">Copernicus, dịch vụ bản đồ của EU, ước tính từ độ cao mặt đất và vùng ngập xung quanh.</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-news" data-i18n="fl_news">Báo chí đưa tin ngập</span></h3><p><b data-i18n="fl_l_news_b">Báo chí đưa tin nơi này bị ngập.</b> <span data-i18n="fl_l_news_p">Chấm tròn là vị trí gần đúng. Nét đứt là con đường mà bài báo không nói rõ ngập đoạn nào.</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-none" data-i18n="fl_l_none">Không tô màu</span></h3><p><b data-i18n="fl_l_none_b">Không có trên bản đồ ngập hay trong tin báo chí.</b> <span data-i18n="fl_l_none_p">Nơi này vẫn có thể đã ngập, vì vệ tinh thường bỏ sót nước giữa các ngôi nhà.</span></p></div>
+    </div>
+    <p class="fine rv" data-i18n="fl_official">Quy Nhon Life là trang độc lập, không phải trang của cơ quan nhà nước.</p>
+  </div>
+</section>
+
+<section class="sec" id="event" style="padding-top:0">
+  <div class="wrap">
+    <p class="kicker rv" data-i18n="fl_event_kicker">Tháng 11/2025</p>
+    <h2 class="big rv" data-i18n="fl_event_title">Trận lũ lịch sử</h2>
+    <p class="lede rv"><span data-i18n="fl_event_lede">Mưa rất lớn từ ngày 16 đến 22/11/2025.</span> <a href="https://voh.com.vn/xa-hoi/lu-lich-su-nam-trung-bo-la-hien-tuong-thoi-tiet-cuc-doan-hiem-gap-638666.html" target="_blank" rel="noopener">VOH</a></p>
+    <div class="tiles tiles-3">
+      <div class="tile rv"><div class="tile-label" data-i18n="fl_t1_label">Mực nước sông cao nhất</div><div class="tile-val"><span data-i18n="fl_t1_val">7,4</span><small>m</small></div><div class="tile-note"><span data-i18n="fl_t1_note">Sông Hà Thanh tại Diêu Trì ngày 19/11</span>. <span data-i18n="fl_src">Nguồn</span>: <a href="https://vi.wikipedia.org/wiki/L%C5%A9_l%E1%BB%A5t_mi%E1%BB%81n_Trung_Vi%E1%BB%87t_Nam_2025" target="_blank" rel="noopener">Wikipedia</a></div></div>
+      <div class="tile rv"><div class="tile-label" data-i18n="fl_t2_label">Cao hơn kỷ lục năm 2009</div><div class="tile-val"><span data-i18n="fl_t2_val">23</span><small>cm</small></div><div class="tile-note"><span data-i18n="fl_t2_note">Mức cao nhất trước đó tại Diêu Trì</span>. <span data-i18n="fl_src">Nguồn</span>: <a href="https://vi.wikipedia.org/wiki/L%C5%A9_l%E1%BB%A5t_mi%E1%BB%81n_Trung_Vi%E1%BB%87t_Nam_2025" target="_blank" rel="noopener">Wikipedia</a></div></div>
+      <div class="tile rv"><div class="tile-label" data-i18n="fl_t3_label">Nước ở khu trung tâm</div><div class="tile-val"><span data-i18n="fl_t3_val">2+</span><small>m</small></div><div class="tile-note"><span data-i18n="fl_t3_note">Báo chí đưa tin ở nhiều nơi trong trung tâm thành phố</span>. <span data-i18n="fl_src">Nguồn</span>: <a href="https://vnexpress.net/nhieu-noi-o-quy-nhon-tai-ngap-4985339.html" target="_blank" rel="noopener">VnExpress</a></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="limits" style="padding-top:0">
+  <div class="wrap">
+    <p class="kicker rv" data-i18n="fl_limits_kicker">Về dữ liệu</p>
+    <h2 class="big rv" data-i18n="fl_limits_title">Thông tin lấy từ đâu</h2>
+    <div class="facts">
+      <div class="rv"><h3 data-i18n="fl_q1">Ảnh vệ tinh</h3><p data-i18n="fl_a1">Ảnh đầu tiên chụp sau đỉnh lũ hơn một ngày. Lúc nước cao nhất, vùng ngập có thể rộng và sâu hơn.</p></div>
+      <div class="rv"><h3 data-i18n="fl_q2">Khu trung tâm</h3><p data-i18n="fl_a2">Radar khó thấy nước giữa các dãy nhà san sát, nên bản đồ có thể thiếu nhiều chỗ ngập ở trung tâm.</p></div>
+      <div class="rv"><h3 data-i18n="fl_q3">Cống nghẹt, triều cường và sạt lở</h3><p data-i18n="fl_a3">Các vùng tô màu không bao gồm những trường hợp này. Một số có trong tin báo chí.</p></div>
+      <div class="rv"><h3 data-i18n="fl_q4">Độ chính xác</h3><p data-i18n="fl_a4">Chúng tôi so bản đồ với 101 vết lũ khảo sát từ trận lũ năm 2020: 81 vết nằm trong vùng tô màu, 20 vết còn lại cách vùng này không quá 100 m.</p></div>
+      <div class="rv"><h3 data-i18n="fl_q5">Các trận lũ trước</h3><p data-i18n="fl_a5">Mỗi trận chỉ có một ảnh vệ tinh. Vùng ngập trông lớn hay nhỏ còn tùy lúc chụp, nên không so sánh được quy mô các trận với nhau.</p></div>
+      <div class="rv"><h3 data-i18n="fl_q6">Tin báo chí</h3><p data-news="fl_a6"></p></div>
+    </div>
+    <details class="unplaced" id="unplaced"><summary data-i18n="fl_r_unplaced">Những nơi có tin ngập nhưng không có trên bản đồ</summary><p data-i18n="fl_a7">Báo chí có nêu những nơi này, nhưng chúng tôi không tìm được vị trí chính xác.</p><div id="unplaced-list"></div></details>
+    <p class="fine rv" data-i18n="fl_credit">Bản đồ ngập và độ sâu: © Liên minh châu Âu, Copernicus Emergency Management Service (EMSR848), 2025. Các trận lũ trước: UNOSAT (CC BY-SA). Bản đồ đường phố: © những người đóng góp OpenStreetMap, Protomaps. Tin báo chí: xem liên kết trong từng tin.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div><b style="color:var(--ink)">Quy Nhon Life</b> · <span data-i18n="h_footer_tagline">Theo dõi vùng biển miền Trung Việt Nam</span></div>
+  <div><a href="/privacy" data-i18n="footer_privacy">Chính sách bảo mật</a> · <a href="/terms" data-i18n="footer_terms">Điều khoản sử dụng</a> · <a href="/status" data-i18n="footer_status">Trạng thái hệ thống</a> · <a href="mailto:hello@quynhonlife.com" data-i18n="footer_contact">Liên hệ</a></div>
+</footer>
+
+<aside class="card" id="card" aria-label="Thông tin về điểm này" aria-live="polite" inert></aside>
+<div class="problem" id="problem" role="alert" hidden></div>
+</body>
+</html>

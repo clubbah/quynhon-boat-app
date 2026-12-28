@@ -22,6 +22,7 @@ import { createPageRenderer, VIEWS_DIR, PREVIEWS } from './render.js';
 import { resolvePath, PAGES } from './routes.js';
 import { buildSitemap } from './sitemap.js';
 import { startDailyLog } from './daily-log.js';
+import { floodTestPage } from './flood-test-page.js';
 import fs from 'fs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -90,6 +91,13 @@ app.use((req, res, next) => {
     res.set('Cache-Control', 'no-cache');
     res.set('X-Robots-Tag', 'noindex, nofollow');
     return res.type('html').send(pages.get(PREVIEWS[test[2]].page, test[1] || 'en', { preview: test[2] }));
+  }
+  // The flood map, waiting for review: hidden, not indexed (see flood-test-page.js).
+  const flood = floodTestPage(req.path);
+  if (flood) {
+    res.set('Cache-Control', 'no-cache');
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+    return res.sendFile(flood);
   }
   const route = resolvePath(req.path);
   if (!route) return next();

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko" data-ui="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>꾸이년 침수 지도: 2025년 11월 어디가 잠겼나 | Quy Nhon Life</title>
+  <meta name="description" content="꾸이년의 어느 지점이든 확인해 보세요. 2025년 11월 물이 찬 곳과 추정 깊이, 2016년 이후의 홍수, 언론에 보도된 침수를 볼 수 있습니다.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b1d24">
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- quynhonlife.com's own stylesheets; snapshots in theme/ for working here -->
+  <link rel="stylesheet" href="/css/home.css?v=3" >
+  <link rel="stylesheet" href="/css/storm-page.css?v=3" >
+  <script type="module" crossorigin src="/flood/assets/index-DWKy1FtN.js"></script>
+  <link rel="stylesheet" crossorigin href="/flood/assets/index-Bv-hh1CB.css">
+</head>
+<body class="flood-page">
+<a class="skip" href="#colours" data-i18n="fl_skip">색상 설명으로 건너뛰기</a>
+
+<header class="top" id="top">
+  <a class="brand" href="/ko/">Quy Nhon Life</a>
+  <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav" data-i18n="h_menu">메뉴</button>
+  <nav class="nav" id="nav" aria-label="주 메뉴">
+    <a href="/ko/" data-i18n="h_nav_map">실시간 지도</a>
+    <a href="/ko/storms" data-i18n="h_nav_storms">태풍 추적</a>
+    <a href="/ko/next-floods" class="on" aria-current="page" data-i18n="fl_nav">침수 지도</a>
+    <a href="/ko/trends" data-i18n="h_nav_trends">숫자로 보는 항구</a>
+    <a href="/ko/spot" data-i18n="h_nav_spot">저 배는 뭘까?</a>
+    <div class="langs" id="lang-switcher"><a href="/next-floods" data-lang="en">EN</a><a href="/vi/next-floods" data-lang="vi">VI</a><a href="/ko/next-floods" data-lang="ko" aria-current="true">KO</a><a href="/zh/next-floods" data-lang="zh">ZH</a><a href="/ja/next-floods" data-lang="ja">JA</a></div>
+  </nav>
+</header>
+
+<main>
+<div class="hero-wrap">
+<section class="hero" id="hero" aria-label="꾸이년 침수 지도">
+  <div id="map"></div>
+  <div class="scrim-top" aria-hidden="true"></div>
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="scrim-side" aria-hidden="true"></div>
+
+  <div class="hero-copy">
+    <h1><span class="h1-kicker" data-i18n="fl_nav">침수 지도</span><span class="h1-main" data-i18n="fl_title">꾸이년, 어디가 잠겼나</span></h1>
+    <p class="sub" data-i18n="fl_sub">2025년 11월 홍수 지도입니다. 지점을 누르면 자세한 내용이 나옵니다.</p>
+    <div class="actions">
+      <button class="btn btn-primary" id="exploreBtn" type="button" data-i18n="h_explore">지도 살펴보기</button>
+      <a class="btn btn-ghost" href="#colours" data-i18n="fl_read">지도 읽는 법</a>
+    </div>
+  </div>
+
+  <div class="hero-foot">
+    <span class="credit" data-i18n="fl_foot_data">침수 자료: Copernicus(EU), UNOSAT(UN). 지도: © OpenStreetMap</span>
+    <span class="credit" data-news="fl_foot_news"></span>
+  </div>
+
+  <div class="explore-ui">
+    <div class="ex-top">
+      <button class="btn btn-primary" id="exitBtn" type="button" data-i18n="h_back">페이지로 돌아가기</button>
+    </div>
+    <div class="ex-bottom">
+      <div class="chips" id="modes" role="group" aria-label="지도에 표시할 내용 선택">
+        <button type="button" class="chip on" data-mode="extent" aria-pressed="true" data-i18n="fl_mode_extent">2025년 11월</button>
+        <button type="button" class="chip" data-mode="depth" aria-pressed="false" data-i18n="fl_mode_depth">깊이, 2025년 11월</button>
+        <button type="button" class="chip" data-mode="2022" aria-pressed="false" data-i18n="fl_mode_2022">2022년 10월</button>
+        <button type="button" class="chip" data-mode="2020" aria-pressed="false" data-i18n="fl_mode_2020">2020년 10월</button>
+        <button type="button" class="chip" data-mode="2017" aria-pressed="false" data-i18n="fl_mode_2017">2017년 11월</button>
+        <button type="button" class="chip" data-mode="2016" aria-pressed="false" data-i18n="fl_mode_2016">2016년 12월</button>
+      </div>
+      <div class="key" id="key">
+        <ul id="legend"></ul>
+        <label id="newsRow"><input type="checkbox" id="newsToggle" checked><i class="dot-news" aria-hidden="true"></i><i class="dash-news" aria-hidden="true"></i><span data-i18n="fl_news">언론에 보도된 침수</span></label>
+        <p id="keyNote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<section class="sec" id="colours">
+  <div class="wrap">
+    <p class="kicker rv" data-i18n="fl_colours_kicker">지도 읽는 법</p>
+    <h2 class="big rv" data-i18n="fl_colours_title">색상의 의미</h2>
+    <div class="levels">
+      <div class="lv rv"><h3><span class="tag tag-seen" data-i18n="fl_seen">위성에서 침수 확인</span></h3><p><b data-i18n="fl_l_seen_b">위성에 물이 잡힌 곳입니다.</b> <span data-i18n="fl_l_seen_p">2025년 11월 21일(05:36)과 25일(00:50)에 찍은 레이더 사진 기준입니다. 강과 호수는 제외했습니다.</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-modelled" data-i18n="fl_modelled">침수 추정</span></h3><p><b data-i18n="fl_l_modelled_b">침수되었을 가능성이 높지만 위성에는 물이 잡히지 않은 곳입니다.</b> <span data-i18n="fl_l_modelled_p">EU의 지도 서비스인 Copernicus가 땅의 높이와 주변 침수를 바탕으로 추정했습니다.</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-news" data-i18n="fl_news">언론에 보도된 침수</span></h3><p><b data-i18n="fl_l_news_b">신문에 침수가 보도된 곳입니다.</b> <span data-i18n="fl_l_news_p">점은 대략적인 위치입니다. 점선은 기사에 어느 구간이 잠겼는지 나오지 않은 도로입니다.</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-none" data-i18n="fl_l_none">색 없음</span></h3><p><b data-i18n="fl_l_none_b">지도에도 보도에도 침수 기록이 없는 곳입니다.</b> <span data-i18n="fl_l_none_p">위성은 건물 사이의 물을 놓치는 경우가 많아 그래도 침수되었을 수 있습니다.</span></p></div>
+    </div>
+    <p class="fine rv" data-i18n="fl_official">Quy Nhon Life는 독립적으로 운영되며 정부 웹사이트가 아닙니다.</p>
+  </div>
+</section>
+
+<section class="sec" id="event" style="padding-top:0">
+  <div class="wrap">
+    <p class="kicker rv" data-i18n="fl_event_kicker">2025년 11월</p>
+    <h2 class="big rv" data-i18n="fl_event_title">기록적인 홍수</h2>
+    <p class="lede rv"><span data-i18n="fl_event_lede">2025년 11월 16일부터 22일까지 매우 많은 비가 내렸습니다.</span> <a href="https://voh.com.vn/xa-hoi/lu-lich-su-nam-trung-bo-la-hien-tuong-thoi-tiet-cuc-doan-hiem-gap-638666.html" target="_blank" rel="noopener">VOH</a></p>
+    <div class="tiles tiles-3">
+      <div class="tile rv"><div class="tile-label" data-i18n="fl_t1_label">강의 최고 수위</div><div class="tile-val"><span data-i18n="fl_t1_val">7.4</span><small>m</small></div><div class="tile-note"><span data-i18n="fl_t1_note">11월 19일 지에우찌(Diêu Trì)의 하타인강(Hà Thanh)</span>. <span data-i18n="fl_src">출처</span>: <a href="https://vi.wikipedia.org/wiki/L%C5%A9_l%E1%BB%A5t_mi%E1%BB%81n_Trung_Vi%E1%BB%87t_Nam_2025" target="_blank" rel="noopener">Wikipedia</a></div></div>
+      <div class="tile rv"><div class="tile-label" data-i18n="fl_t2_label">2009년 기록보다</div><div class="tile-val"><span data-i18n="fl_t2_val">+23</span><small>cm</small></div><div class="tile-note"><span data-i18n="fl_t2_note">지에우찌의 종전 최고 수위와 비교</span>. <span data-i18n="fl_src">출처</span>: <a href="https://vi.wikipedia.org/wiki/L%C5%A9_l%E1%BB%A5t_mi%E1%BB%81n_Trung_Vi%E1%BB%87t_Nam_2025" target="_blank" rel="noopener">Wikipedia</a></div></div>
+      <div class="tile rv"><div class="tile-label" data-i18n="fl_t3_label">도심의 물 깊이</div><div class="tile-val"><span data-i18n="fl_t3_val">2+</span><small>m</small></div><div class="tile-note"><span data-i18n="fl_t3_note">도심 여러 곳에서 보도됨</span>. <span data-i18n="fl_src">출처</span>: <a href="https://vnexpress.net/nhieu-noi-o-quy-nhon-tai-ngap-4985339.html" target="_blank" rel="noopener">VnExpress</a></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="limits" style="padding-top:0">
+  <div class="wrap">
+    <p class="kicker rv" data-i18n="fl_limits_kicker">자료 안내</p>
+    <h2 class="big rv" data-i18n="fl_limits_title">정보의 출처</h2>
+    <div class="facts">
+      <div class="rv"><h3 data-i18n="fl_q1">위성 사진</h3><p data-i18n="fl_a1">첫 사진은 수위가 가장 높았던 때로부터 하루 이상 지난 뒤에 찍혔습니다. 가장 높았을 때는 침수가 더 넓고 깊었을 수 있습니다.</p></div>
+      <div class="rv"><h3 data-i18n="fl_q2">도심</h3><p data-i18n="fl_a2">레이더는 빽빽한 건물 사이의 물을 잘 잡지 못해 도심의 침수가 많이 빠져 있을 수 있습니다.</p></div>
+      <div class="rv"><h3 data-i18n="fl_q3">배수로, 만조, 산사태</h3><p data-i18n="fl_a3">색칠된 구역에는 포함되지 않습니다. 일부는 언론 보도에 나옵니다.</p></div>
+      <div class="rv"><h3 data-i18n="fl_q4">정확도</h3><p data-i18n="fl_a4">2020년 홍수 때 현장 조사된 침수 흔적 101곳과 지도를 비교했습니다. 81곳은 색칠된 구역 안에, 나머지 20곳은 100m 이내에 있습니다.</p></div>
+      <div class="rv"><h3 data-i18n="fl_q5">과거 홍수</h3><p data-i18n="fl_a5">홍수마다 위성 사진이 한 장뿐입니다. 촬영 시점에 따라 침수 범위가 달라 보이므로 홍수의 규모를 서로 비교할 수는 없습니다.</p></div>
+      <div class="rv"><h3 data-i18n="fl_q6">언론 보도</h3><p data-news="fl_a6"></p></div>
+    </div>
+    <details class="unplaced" id="unplaced"><summary data-i18n="fl_r_unplaced">보도되었지만 지도에 없는 곳</summary><p data-i18n="fl_a7">신문에 나왔지만 정확한 위치를 찾지 못한 곳입니다.</p><div id="unplaced-list"></div></details>
+    <p class="fine rv" data-i18n="fl_credit">침수 지도와 깊이: © European Union, Copernicus Emergency Management Service (EMSR848), 2025. 과거 홍수: UNOSAT (CC BY-SA). 도로 지도: © OpenStreetMap 기여자, Protomaps. 언론 보도: 각 항목의 링크 참조.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div><b style="color:var(--ink)">Quy Nhon Life</b> · <span data-i18n="h_footer_tagline">베트남 중부 바다를 지켜봅니다</span></div>
+  <div><a href="/privacy" data-i18n="footer_privacy">개인정보처리방침</a> · <a href="/terms" data-i18n="footer_terms">이용약관</a> · <a href="/status" data-i18n="footer_status">시스템 상태</a> · <a href="mailto:hello@quynhonlife.com" data-i18n="footer_contact">문의</a></div>
+</footer>
+
+<aside class="card" id="card" aria-label="이 지점 정보" aria-live="polite" inert></aside>
+<div class="problem" id="problem" role="alert" hidden></div>
+</body>
+</html>

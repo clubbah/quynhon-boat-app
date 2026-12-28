@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja" data-ui="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>クイニョン浸水マップ：2025年11月に浸水した場所 | Quy Nhon Life</title>
+  <meta name="description" content="クイニョンの気になる地点を確認できます。2025年11月に水が来た場所と推定の深さ、2016年以降の洪水、報道された浸水。">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b1d24">
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- quynhonlife.com's own stylesheets; snapshots in theme/ for working here -->
+  <link rel="stylesheet" href="/css/home.css?v=3" >
+  <link rel="stylesheet" href="/css/storm-page.css?v=3" >
+  <script type="module" crossorigin src="/flood/assets/index-DWKy1FtN.js"></script>
+  <link rel="stylesheet" crossorigin href="/flood/assets/index-Bv-hh1CB.css">
+</head>
+<body class="flood-page">
+<a class="skip" href="#colours" data-i18n="fl_skip">色の説明へ移動</a>
+
+<header class="top" id="top">
+  <a class="brand" href="/ja/">Quy Nhon Life</a>
+  <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav" data-i18n="h_menu">メニュー</button>
+  <nav class="nav" id="nav" aria-label="メイン">
+    <a href="/ja/" data-i18n="h_nav_map">ライブマップ</a>
+    <a href="/ja/storms" data-i18n="h_nav_storms">台風トラッカー</a>
+    <a href="/ja/next-floods" class="on" aria-current="page" data-i18n="fl_nav">浸水マップ</a>
+    <a href="/ja/trends" data-i18n="h_nav_trends">数字で見る港</a>
+    <a href="/ja/spot" data-i18n="h_nav_spot">あの船は何？</a>
+    <div class="langs" id="lang-switcher"><a href="/next-floods" data-lang="en">EN</a><a href="/vi/next-floods" data-lang="vi">VI</a><a href="/ko/next-floods" data-lang="ko">KO</a><a href="/zh/next-floods" data-lang="zh">ZH</a><a href="/ja/next-floods" data-lang="ja" aria-current="true">JA</a></div>
+  </nav>
+</header>
+
+<main>
+<div class="hero-wrap">
+<section class="hero" id="hero" aria-label="クイニョンの浸水マップ">
+  <div id="map"></div>
+  <div class="scrim-top" aria-hidden="true"></div>
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="scrim-side" aria-hidden="true"></div>
+
+  <div class="hero-copy">
+    <h1><span class="h1-kicker" data-i18n="fl_nav">浸水マップ</span><span class="h1-main" data-i18n="fl_title">クイニョンで浸水した場所</span></h1>
+    <p class="sub" data-i18n="fl_sub">2025年11月の洪水の地図です。地点をタップすると詳細が表示されます。</p>
+    <div class="actions">
+      <button class="btn btn-primary" id="exploreBtn" type="button" data-i18n="h_explore">地図を見る</button>
+      <a class="btn btn-ghost" href="#colours" data-i18n="fl_read">地図の見方</a>
+    </div>
+  </div>
+
+  <div class="hero-foot">
+    <span class="credit" data-i18n="fl_foot_data">浸水データ：Copernicus（EU）、UNOSAT（国連）。地図：© OpenStreetMap</span>
+    <span class="credit" data-news="fl_foot_news"></span>
+  </div>
+
+  <div class="explore-ui">
+    <div class="ex-top">
+      <button class="btn btn-primary" id="exitBtn" type="button" data-i18n="h_back">ページに戻る</button>
+    </div>
+    <div class="ex-bottom">
+      <div class="chips" id="modes" role="group" aria-label="地図に表示する内容を選ぶ">
+        <button type="button" class="chip on" data-mode="extent" aria-pressed="true" data-i18n="fl_mode_extent">2025年11月</button>
+        <button type="button" class="chip" data-mode="depth" aria-pressed="false" data-i18n="fl_mode_depth">深さ 2025年11月</button>
+        <button type="button" class="chip" data-mode="2022" aria-pressed="false" data-i18n="fl_mode_2022">2022年10月</button>
+        <button type="button" class="chip" data-mode="2020" aria-pressed="false" data-i18n="fl_mode_2020">2020年10月</button>
+        <button type="button" class="chip" data-mode="2017" aria-pressed="false" data-i18n="fl_mode_2017">2017年11月</button>
+        <button type="button" class="chip" data-mode="2016" aria-pressed="false" data-i18n="fl_mode_2016">2016年12月</button>
+      </div>
+      <div class="key" id="key">
+        <ul id="legend"></ul>
+        <label id="newsRow"><input type="checkbox" id="newsToggle" checked><i class="dot-news" aria-hidden="true"></i><i class="dash-news" aria-hidden="true"></i><span data-i18n="fl_news">報道された浸水</span></label>
+        <p id="keyNote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<section class="sec" id="colours">
+  <div class="wrap">
+    <p class="kicker rv" data-i18n="fl_colours_kicker">地図の見方</p>
+    <h2 class="big rv" data-i18n="fl_colours_title">色の意味</h2>
+    <div class="levels">
+      <div class="lv rv"><h3><span class="tag tag-seen" data-i18n="fl_seen">衛星で浸水を確認</span></h3><p><b data-i18n="fl_l_seen_b">衛星で水が確認された場所です。</b> <span data-i18n="fl_l_seen_p">2025年11月21日（05:36）と25日（00:50）のレーダー画像に基づきます。川や湖は除いています。</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-modelled" data-i18n="fl_modelled">浸水したと推定</span></h3><p><b data-i18n="fl_l_modelled_b">浸水した可能性が高いものの、衛星では水が確認されなかった場所です。</b> <span data-i18n="fl_l_modelled_p">EUの地図サービスCopernicusが、地面の高さと周囲の浸水から推定しました。</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-news" data-i18n="fl_news">報道された浸水</span></h3><p><b data-i18n="fl_l_news_b">新聞で浸水が報じられた場所です。</b> <span data-i18n="fl_l_news_p">点はおおよその位置です。破線は、どの部分が浸水したか記事に書かれていない通りです。</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-none" data-i18n="fl_l_none">色なし</span></h3><p><b data-i18n="fl_l_none_b">地図にも報道にも浸水の記録がない場所です。</b> <span data-i18n="fl_l_none_p">衛星は建物の間の水を見落とすことが多いため、それでも浸水した可能性があります。</span></p></div>
+    </div>
+    <p class="fine rv" data-i18n="fl_official">Quy Nhon Lifeは独立したサイトで、政府のサイトではありません。</p>
+  </div>
+</section>
+
+<section class="sec" id="event" style="padding-top:0">
+  <div class="wrap">
+    <p class="kicker rv" data-i18n="fl_event_kicker">2025年11月</p>
+    <h2 class="big rv" data-i18n="fl_event_title">記録的な洪水</h2>
+    <p class="lede rv"><span data-i18n="fl_event_lede">2025年11月16日から22日にかけて、非常に激しい雨が降りました。</span> <a href="https://voh.com.vn/xa-hoi/lu-lich-su-nam-trung-bo-la-hien-tuong-thoi-tiet-cuc-doan-hiem-gap-638666.html" target="_blank" rel="noopener">VOH</a></p>
+    <div class="tiles tiles-3">
+      <div class="tile rv"><div class="tile-label" data-i18n="fl_t1_label">川の最高水位</div><div class="tile-val"><span data-i18n="fl_t1_val">7.4</span><small>m</small></div><div class="tile-note"><span data-i18n="fl_t1_note">11月19日、ジエウチ（Diêu Trì）のハータイン川（Hà Thanh）</span>. <span data-i18n="fl_src">出典</span>: <a href="https://vi.wikipedia.org/wiki/L%C5%A9_l%E1%BB%A5t_mi%E1%BB%81n_Trung_Vi%E1%BB%87t_Nam_2025" target="_blank" rel="noopener">Wikipedia</a></div></div>
+      <div class="tile rv"><div class="tile-label" data-i18n="fl_t2_label">2009年の記録との差</div><div class="tile-val"><span data-i18n="fl_t2_val">+23</span><small>cm</small></div><div class="tile-note"><span data-i18n="fl_t2_note">ジエウチのそれまでの最高水位と比較</span>. <span data-i18n="fl_src">出典</span>: <a href="https://vi.wikipedia.org/wiki/L%C5%A9_l%E1%BB%A5t_mi%E1%BB%81n_Trung_Vi%E1%BB%87t_Nam_2025" target="_blank" rel="noopener">Wikipedia</a></div></div>
+      <div class="tile rv"><div class="tile-label" data-i18n="fl_t3_label">中心部の水の深さ</div><div class="tile-val"><span data-i18n="fl_t3_val">2+</span><small>m</small></div><div class="tile-note"><span data-i18n="fl_t3_note">市中心部の多くの場所で報道</span>. <span data-i18n="fl_src">出典</span>: <a href="https://vnexpress.net/nhieu-noi-o-quy-nhon-tai-ngap-4985339.html" target="_blank" rel="noopener">VnExpress</a></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="limits" style="padding-top:0">
+  <div class="wrap">
+    <p class="kicker rv" data-i18n="fl_limits_kicker">データについて</p>
+    <h2 class="big rv" data-i18n="fl_limits_title">情報の出どころ</h2>
+    <div class="facts">
+      <div class="rv"><h3 data-i18n="fl_q1">衛星画像</h3><p data-i18n="fl_a1">最初の画像は、水位のピークから1日以上たって撮影されました。ピーク時の浸水はもっと広く、深かった可能性があります。</p></div>
+      <div class="rv"><h3 data-i18n="fl_q2">市中心部</h3><p data-i18n="fl_a2">レーダーは密集した建物の間の水をとらえにくいため、中心部の浸水が多く抜けている可能性があります。</p></div>
+      <div class="rv"><h3 data-i18n="fl_q3">排水、満潮、土砂崩れ</h3><p data-i18n="fl_a3">色の付いた範囲には含まれていません。一部は報道に出ています。</p></div>
+      <div class="rv"><h3 data-i18n="fl_q4">精度</h3><p data-i18n="fl_a4">2020年の洪水で現地調査された101か所の浸水痕と地図を照合しました。81か所は色の付いた範囲の中、残る20か所は100m以内にあります。</p></div>
+      <div class="rv"><h3 data-i18n="fl_q5">過去の洪水</h3><p data-i18n="fl_a5">洪水ごとに衛星画像は1枚だけです。浸水の広さは撮影時刻によって違って見えるため、洪水どうしの規模は比べられません。</p></div>
+      <div class="rv"><h3 data-i18n="fl_q6">報道</h3><p data-news="fl_a6"></p></div>
+    </div>
+    <details class="unplaced" id="unplaced"><summary data-i18n="fl_r_unplaced">報道されたが地図にない場所</summary><p data-i18n="fl_a7">新聞に名前が出ていますが、正確な位置が分からなかった場所です。</p><div id="unplaced-list"></div></details>
+    <p class="fine rv" data-i18n="fl_credit">浸水マップと深さ：© European Union, Copernicus Emergency Management Service (EMSR848), 2025。過去の洪水：UNOSAT (CC BY-SA)。道路地図：© OpenStreetMap contributors、Protomaps。報道：各項目のリンクを参照。</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div><b style="color:var(--ink)">Quy Nhon Life</b> · <span data-i18n="h_footer_tagline">ベトナム中部の海を見守っています</span></div>
+  <div><a href="/privacy" data-i18n="footer_privacy">プライバシーポリシー</a> · <a href="/terms" data-i18n="footer_terms">利用規約</a> · <a href="/status" data-i18n="footer_status">システム状況</a> · <a href="mailto:hello@quynhonlife.com" data-i18n="footer_contact">お問い合わせ</a></div>
+</footer>
+
+<aside class="card" id="card" aria-label="この地点の情報" aria-live="polite" inert></aside>
+<div class="problem" id="problem" role="alert" hidden></div>
+</body>
+</html>

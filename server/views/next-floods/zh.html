@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh" data-ui="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>归仁洪水地图：2025年11月哪里被淹 | Quy Nhon Life</title>
+  <meta name="description" content="查看归仁任意地点：2025年11月洪水到了哪里、估计水深、2016年以来的洪水，以及新闻报道过的淹水地点。">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b1d24">
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- quynhonlife.com's own stylesheets; snapshots in theme/ for working here -->
+  <link rel="stylesheet" href="/css/home.css?v=3" >
+  <link rel="stylesheet" href="/css/storm-page.css?v=3" >
+  <script type="module" crossorigin src="/flood/assets/index-DWKy1FtN.js"></script>
+  <link rel="stylesheet" crossorigin href="/flood/assets/index-Bv-hh1CB.css">
+</head>
+<body class="flood-page">
+<a class="skip" href="#colours" data-i18n="fl_skip">跳到颜色说明</a>
+
+<header class="top" id="top">
+  <a class="brand" href="/zh/">Quy Nhon Life</a>
+  <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav" data-i18n="h_menu">菜单</button>
+  <nav class="nav" id="nav" aria-label="主导航">
+    <a href="/zh/" data-i18n="h_nav_map">实时地图</a>
+    <a href="/zh/storms" data-i18n="h_nav_storms">台风追踪</a>
+    <a href="/zh/next-floods" class="on" aria-current="page" data-i18n="fl_nav">洪水地图</a>
+    <a href="/zh/trends" data-i18n="h_nav_trends">港口数据</a>
+    <a href="/zh/spot" data-i18n="h_nav_spot">那是什么船？</a>
+    <div class="langs" id="lang-switcher"><a href="/next-floods" data-lang="en">EN</a><a href="/vi/next-floods" data-lang="vi">VI</a><a href="/ko/next-floods" data-lang="ko">KO</a><a href="/zh/next-floods" data-lang="zh" aria-current="true">ZH</a><a href="/ja/next-floods" data-lang="ja">JA</a></div>
+  </nav>
+</header>
+
+<main>
+<div class="hero-wrap">
+<section class="hero" id="hero" aria-label="归仁洪水地图">
+  <div id="map"></div>
+  <div class="scrim-top" aria-hidden="true"></div>
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="scrim-side" aria-hidden="true"></div>
+
+  <div class="hero-copy">
+    <h1><span class="h1-kicker" data-i18n="fl_nav">洪水地图</span><span class="h1-main" data-i18n="fl_title">归仁哪里被淹过</span></h1>
+    <p class="sub" data-i18n="fl_sub">这是2025年11月的洪水地图。点击任意地点查看详情。</p>
+    <div class="actions">
+      <button class="btn btn-primary" id="exploreBtn" type="button" data-i18n="h_explore">浏览地图</button>
+      <a class="btn btn-ghost" href="#colours" data-i18n="fl_read">如何看懂地图</a>
+    </div>
+  </div>
+
+  <div class="hero-foot">
+    <span class="credit" data-i18n="fl_foot_data">洪水数据：Copernicus（欧盟）、UNOSAT（联合国）。地图：© OpenStreetMap</span>
+    <span class="credit" data-news="fl_foot_news"></span>
+  </div>
+
+  <div class="explore-ui">
+    <div class="ex-top">
+      <button class="btn btn-primary" id="exitBtn" type="button" data-i18n="h_back">返回页面</button>
+    </div>
+    <div class="ex-bottom">
+      <div class="chips" id="modes" role="group" aria-label="选择地图显示的内容">
+        <button type="button" class="chip on" data-mode="extent" aria-pressed="true" data-i18n="fl_mode_extent">2025年11月</button>
+        <button type="button" class="chip" data-mode="depth" aria-pressed="false" data-i18n="fl_mode_depth">水深，2025年11月</button>
+        <button type="button" class="chip" data-mode="2022" aria-pressed="false" data-i18n="fl_mode_2022">2022年10月</button>
+        <button type="button" class="chip" data-mode="2020" aria-pressed="false" data-i18n="fl_mode_2020">2020年10月</button>
+        <button type="button" class="chip" data-mode="2017" aria-pressed="false" data-i18n="fl_mode_2017">2017年11月</button>
+        <button type="button" class="chip" data-mode="2016" aria-pressed="false" data-i18n="fl_mode_2016">2016年12月</button>
+      </div>
+      <div class="key" id="key">
+        <ul id="legend"></ul>
+        <label id="newsRow"><input type="checkbox" id="newsToggle" checked><i class="dot-news" aria-hidden="true"></i><i class="dash-news" aria-hidden="true"></i><span data-i18n="fl_news">新闻报道被淹</span></label>
+        <p id="keyNote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<section class="sec" id="colours">
+  <div class="wrap">
+    <p class="kicker rv" data-i18n="fl_colours_kicker">如何看懂地图</p>
+    <h2 class="big rv" data-i18n="fl_colours_title">颜色的含义</h2>
+    <div class="levels">
+      <div class="lv rv"><h3><span class="tag tag-seen" data-i18n="fl_seen">卫星看到被淹</span></h3><p><b data-i18n="fl_l_seen_b">卫星看到这里有水。</b> <span data-i18n="fl_l_seen_p">依据2025年11月21日（05:36）和25日（00:50）拍摄的雷达影像。不包括河流和湖泊。</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-modelled" data-i18n="fl_modelled">估计被淹</span></h3><p><b data-i18n="fl_l_modelled_b">很可能被淹，但卫星没有看到水。</b> <span data-i18n="fl_l_modelled_p">由欧盟的地图服务机构Copernicus根据地面高度和附近淹水情况估计。</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-news" data-i18n="fl_news">新闻报道被淹</span></h3><p><b data-i18n="fl_l_news_b">有报纸报道这里被淹。</b> <span data-i18n="fl_l_news_p">圆点是大致位置。虚线是报道没有说明哪一段被淹的街道。</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-none" data-i18n="fl_l_none">没有颜色</span></h3><p><b data-i18n="fl_l_none_b">地图和新闻中都没有淹水记录。</b> <span data-i18n="fl_l_none_p">这里仍可能被淹过，因为卫星常常漏掉建筑物之间的积水。</span></p></div>
+    </div>
+    <p class="fine rv" data-i18n="fl_official">Quy Nhon Life是独立网站，不是政府网站。</p>
+  </div>
+</section>
+
+<section class="sec" id="event" style="padding-top:0">
+  <div class="wrap">
+    <p class="kicker rv" data-i18n="fl_event_kicker">2025年11月</p>
+    <h2 class="big rv" data-i18n="fl_event_title">破纪录的洪水</h2>
+    <p class="lede rv"><span data-i18n="fl_event_lede">2025年11月16日至22日下了特大暴雨。</span> <a href="https://voh.com.vn/xa-hoi/lu-lich-su-nam-trung-bo-la-hien-tuong-thoi-tiet-cuc-doan-hiem-gap-638666.html" target="_blank" rel="noopener">VOH</a></p>
+    <div class="tiles tiles-3">
+      <div class="tile rv"><div class="tile-label" data-i18n="fl_t1_label">河流最高水位</div><div class="tile-val"><span data-i18n="fl_t1_val">7.4</span><small>m</small></div><div class="tile-note"><span data-i18n="fl_t1_note">11月19日，Diêu Trì站的Hà Thanh河</span>. <span data-i18n="fl_src">来源</span>: <a href="https://vi.wikipedia.org/wiki/L%C5%A9_l%E1%BB%A5t_mi%E1%BB%81n_Trung_Vi%E1%BB%87t_Nam_2025" target="_blank" rel="noopener">Wikipedia</a></div></div>
+      <div class="tile rv"><div class="tile-label" data-i18n="fl_t2_label">高出2009年纪录</div><div class="tile-val"><span data-i18n="fl_t2_val">23</span><small>cm</small></div><div class="tile-note"><span data-i18n="fl_t2_note">与Diêu Trì站此前的最高水位相比</span>. <span data-i18n="fl_src">来源</span>: <a href="https://vi.wikipedia.org/wiki/L%C5%A9_l%E1%BB%A5t_mi%E1%BB%81n_Trung_Vi%E1%BB%87t_Nam_2025" target="_blank" rel="noopener">Wikipedia</a></div></div>
+      <div class="tile rv"><div class="tile-label" data-i18n="fl_t3_label">市中心水深</div><div class="tile-val"><span data-i18n="fl_t3_val">2+</span><small>m</small></div><div class="tile-note"><span data-i18n="fl_t3_note">据报道，市中心多处如此</span>. <span data-i18n="fl_src">来源</span>: <a href="https://vnexpress.net/nhieu-noi-o-quy-nhon-tai-ngap-4985339.html" target="_blank" rel="noopener">VnExpress</a></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="limits" style="padding-top:0">
+  <div class="wrap">
+    <p class="kicker rv" data-i18n="fl_limits_kicker">关于数据</p>
+    <h2 class="big rv" data-i18n="fl_limits_title">信息来源</h2>
+    <div class="facts">
+      <div class="rv"><h3 data-i18n="fl_q1">卫星影像</h3><p data-i18n="fl_a1">第一张影像拍摄于水位最高点的一天多之后。水位最高时，淹水范围可能更广、更深。</p></div>
+      <div class="rv"><h3 data-i18n="fl_q2">市中心</h3><p data-i18n="fl_a2">雷达很难看到密集建筑之间的积水，因此市中心可能有很多淹水没有显示。</p></div>
+      <div class="rv"><h3 data-i18n="fl_q3">排水、涨潮和山体滑坡</h3><p data-i18n="fl_a3">着色区域不包括这些情况。部分可以在新闻报道中看到。</p></div>
+      <div class="rv"><h3 data-i18n="fl_q4">准确度</h3><p data-i18n="fl_a4">我们用2020年洪水的101处实地测量水痕核对地图：81处在着色区域内，其余20处都在100米以内。</p></div>
+      <div class="rv"><h3 data-i18n="fl_q5">以往洪水</h3><p data-i18n="fl_a5">每次洪水只有一张卫星影像。淹水范围看起来多大取决于拍摄时间，因此无法比较各次洪水的规模。</p></div>
+      <div class="rv"><h3 data-i18n="fl_q6">新闻报道</h3><p data-news="fl_a6"></p></div>
+    </div>
+    <details class="unplaced" id="unplaced"><summary data-i18n="fl_r_unplaced">有报道但未标在地图上的地点</summary><p data-i18n="fl_a7">报纸提到了这些地方，但我们没有找到确切位置。</p><div id="unplaced-list"></div></details>
+    <p class="fine rv" data-i18n="fl_credit">洪水地图与水深：© European Union, Copernicus Emergency Management Service (EMSR848), 2025。以往洪水：UNOSAT (CC BY-SA)。街道地图：© OpenStreetMap贡献者、Protomaps。新闻：见各条报道的链接。</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div><b style="color:var(--ink)">Quy Nhon Life</b> · <span data-i18n="h_footer_tagline">关注越南中部的海域</span></div>
+  <div><a href="/privacy" data-i18n="footer_privacy">隐私政策</a> · <a href="/terms" data-i18n="footer_terms">服务条款</a> · <a href="/status" data-i18n="footer_status">系统状态</a> · <a href="mailto:hello@quynhonlife.com" data-i18n="footer_contact">联系我们</a></div>
+</footer>
+
+<aside class="card" id="card" aria-label="这个地点的信息" aria-live="polite" inert></aside>
+<div class="problem" id="problem" role="alert" hidden></div>
+</body>
+</html>
