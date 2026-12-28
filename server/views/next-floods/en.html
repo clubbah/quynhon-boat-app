@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Quy Nhon Flood Map: Where It Flooded in November 2025 | Quy Nhon Life</title>
-  <meta name="description" content="Check any spot in Quy Nhon: where the water reached in November 2025, the estimated depth, earlier floods since 2016 and flooding reported in the news.">
+  <title>Quy Nhon Flood Zones: Check Any Street | Quy Nhon Life</title>
+  <meta name="description" content="See which parts of Quy Nhon have flooded. Tap any spot for floods since 2016, estimated depth and flooding reported in the news.">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0b1d24">
   <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
@@ -14,8 +14,8 @@
   <!-- quynhonlife.com's own stylesheets; snapshots in theme/ for working here -->
   <link rel="stylesheet" href="/css/home.css?v=3" >
   <link rel="stylesheet" href="/css/storm-page.css?v=3" >
-  <script type="module" crossorigin src="/flood/assets/index-DWKy1FtN.js"></script>
-  <link rel="stylesheet" crossorigin href="/flood/assets/index-Bv-hh1CB.css">
+  <script type="module" crossorigin src="/flood/assets/index-Bjy38OvT.js"></script>
+  <link rel="stylesheet" crossorigin href="/flood/assets/index-umm4z8CO.css">
 </head>
 <body class="flood-page">
 <a class="skip" href="#colours" data-i18n="fl_skip">Skip to what the colours mean</a>
@@ -35,15 +35,15 @@
 
 <main>
 <div class="hero-wrap">
-<section class="hero" id="hero" aria-label="Map of flooding in Quy Nhon">
+<section class="hero" id="hero" aria-label="Map of flood zones in Quy Nhon">
   <div id="map"></div>
   <div class="scrim-top" aria-hidden="true"></div>
   <div class="scrim" aria-hidden="true"></div>
   <div class="scrim-side" aria-hidden="true"></div>
 
   <div class="hero-copy">
-    <h1><span class="h1-kicker" data-i18n="fl_nav">Flood map</span><span class="h1-main" data-i18n="fl_title">Where Quy Nhon flooded</span></h1>
-    <p class="sub" data-i18n="fl_sub">This map shows the November 2025 flood. Tap any spot for details.</p>
+    <h1><span class="h1-kicker" data-i18n="fl_nav">Flood map</span><span class="h1-main" data-i18n="fl_title">Quy Nhon flood zones</span></h1>
+    <p class="sub" data-i18n="fl_sub">See which parts of the city have flooded. Tap any spot for details.</p>
     <div class="actions">
       <button class="btn btn-primary" id="exploreBtn" type="button" data-i18n="h_explore">Explore the map</button>
       <a class="btn btn-ghost" href="#colours" data-i18n="fl_read">How to read it</a>
@@ -61,12 +61,13 @@
     </div>
     <div class="ex-bottom">
       <div class="chips" id="modes" role="group" aria-label="Choose what the map shows">
-        <button type="button" class="chip on" data-mode="extent" aria-pressed="true" data-i18n="fl_mode_extent">November 2025</button>
-        <button type="button" class="chip" data-mode="depth" aria-pressed="false" data-i18n="fl_mode_depth">Depth, Nov 2025</button>
-        <button type="button" class="chip" data-mode="2022" aria-pressed="false" data-i18n="fl_mode_2022">Oct 2022</button>
-        <button type="button" class="chip" data-mode="2020" aria-pressed="false" data-i18n="fl_mode_2020">Oct 2020</button>
-        <button type="button" class="chip" data-mode="2017" aria-pressed="false" data-i18n="fl_mode_2017">Nov 2017</button>
-        <button type="button" class="chip" data-mode="2016" aria-pressed="false" data-i18n="fl_mode_2016">Dec 2016</button>
+        <button type="button" class="chip on" data-mode="extent" aria-pressed="true" data-i18n="fl_mode_extent">Flood zones</button>
+        <button type="button" class="chip" data-mode="depth" aria-pressed="false" data-i18n="fl_mode_depth">Water depth</button>
+        <button type="button" class="chip" data-mode="2025" aria-pressed="false">2025</button>
+        <button type="button" class="chip" data-mode="2022" aria-pressed="false">2022</button>
+        <button type="button" class="chip" data-mode="2020" aria-pressed="false">2020</button>
+        <button type="button" class="chip" data-mode="2017" aria-pressed="false">2017</button>
+        <button type="button" class="chip" data-mode="2016" aria-pressed="false">2016</button>
       </div>
       <div class="key" id="key">
         <ul id="legend"></ul>
@@ -83,25 +84,12 @@
     <p class="kicker rv" data-i18n="fl_colours_kicker">How to read this map</p>
     <h2 class="big rv" data-i18n="fl_colours_title">What the colours mean</h2>
     <div class="levels">
-      <div class="lv rv"><h3><span class="tag tag-seen" data-i18n="fl_seen">Seen flooded by satellite</span></h3><p><b data-i18n="fl_l_seen_b">A satellite picked up water here.</b> <span data-i18n="fl_l_seen_p">From radar images taken on 21 November (05:36) and 25 November 2025 (00:50). Rivers and lakes are left out.</span></p></div>
-      <div class="lv rv"><h3><span class="tag tag-modelled" data-i18n="fl_modelled">Estimated flooded</span></h3><p><b data-i18n="fl_l_modelled_b">Probably flooded, but the satellite didn't pick up water.</b> <span data-i18n="fl_l_modelled_p">Estimated by Copernicus, the EU's mapping service, from the ground height and the flooding nearby.</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-seen" data-i18n="fl_seen">Seen flooded by satellite</span></h3><p><b data-i18n="fl_l_seen_b">A satellite has picked up water here.</b> <span data-i18n="fl_l_seen_p">This covers five floods: 2016, 2017, 2020, 2022 and 2025. Rivers and lakes are left out.</span></p></div>
+      <div class="lv rv"><h3><span class="tag tag-modelled" data-i18n="fl_modelled">Estimated flooded</span></h3><p><b data-i18n="fl_l_modelled_b">Probably flooded, but no satellite image shows water.</b> <span data-i18n="fl_l_modelled_p">Estimated for the 2025 flood by Copernicus, the EU's mapping service, from the ground height and the flooding nearby.</span></p></div>
       <div class="lv rv"><h3><span class="tag tag-news" data-i18n="fl_news">Reported in the news</span></h3><p><b data-i18n="fl_l_news_b">A newspaper reported flooding here.</b> <span data-i18n="fl_l_news_p">A dot is an approximate spot. A dashed line is a street where the article didn't say which part flooded.</span></p></div>
       <div class="lv rv"><h3><span class="tag tag-none" data-i18n="fl_l_none">No colour</span></h3><p><b data-i18n="fl_l_none_b">No flooding mapped or reported.</b> <span data-i18n="fl_l_none_p">It may still have flooded, because satellites often miss water between buildings.</span></p></div>
     </div>
     <p class="fine rv" data-i18n="fl_official">Quy Nhon Life is independent and not a government website.</p>
-  </div>
-</section>
-
-<section class="sec" id="event" style="padding-top:0">
-  <div class="wrap">
-    <p class="kicker rv" data-i18n="fl_event_kicker">November 2025</p>
-    <h2 class="big rv" data-i18n="fl_event_title">The record flood</h2>
-    <p class="lede rv"><span data-i18n="fl_event_lede">Very heavy rain fell from 16 to 22 November 2025.</span> <a href="https://voh.com.vn/xa-hoi/lu-lich-su-nam-trung-bo-la-hien-tuong-thoi-tiet-cuc-doan-hiem-gap-638666.html" target="_blank" rel="noopener">VOH</a></p>
-    <div class="tiles tiles-3">
-      <div class="tile rv"><div class="tile-label" data-i18n="fl_t1_label">River at its highest</div><div class="tile-val"><span data-i18n="fl_t1_val">7.4</span><small>m</small></div><div class="tile-note"><span data-i18n="fl_t1_note">The Ha Thanh river at Dieu Tri on 19 November</span>. <span data-i18n="fl_src">Source</span>: <a href="https://vi.wikipedia.org/wiki/L%C5%A9_l%E1%BB%A5t_mi%E1%BB%81n_Trung_Vi%E1%BB%87t_Nam_2025" target="_blank" rel="noopener">Wikipedia</a></div></div>
-      <div class="tile rv"><div class="tile-label" data-i18n="fl_t2_label">Above the 2009 record</div><div class="tile-val"><span data-i18n="fl_t2_val">23</span><small>cm</small></div><div class="tile-note"><span data-i18n="fl_t2_note">The previous highest level at Dieu Tri</span>. <span data-i18n="fl_src">Source</span>: <a href="https://vi.wikipedia.org/wiki/L%C5%A9_l%E1%BB%A5t_mi%E1%BB%81n_Trung_Vi%E1%BB%87t_Nam_2025" target="_blank" rel="noopener">Wikipedia</a></div></div>
-      <div class="tile rv"><div class="tile-label" data-i18n="fl_t3_label">Water in central areas</div><div class="tile-val"><span data-i18n="fl_t3_val">2+</span><small>m</small></div><div class="tile-note"><span data-i18n="fl_t3_note">Reported in many parts of the city centre</span>. <span data-i18n="fl_src">Source</span>: <a href="https://vnexpress.net/nhieu-noi-o-quy-nhon-tai-ngap-4985339.html" target="_blank" rel="noopener">VnExpress</a></div></div>
-    </div>
   </div>
 </section>
 
@@ -110,15 +98,15 @@
     <p class="kicker rv" data-i18n="fl_limits_kicker">About the data</p>
     <h2 class="big rv" data-i18n="fl_limits_title">Where the information comes from</h2>
     <div class="facts">
-      <div class="rv"><h3 data-i18n="fl_q1">Satellite images</h3><p data-i18n="fl_a1">The first image was taken more than a day after the water peaked. At its highest, the flood may have been wider and deeper.</p></div>
-      <div class="rv"><h3 data-i18n="fl_q2">City centre</h3><p data-i18n="fl_a2">Radar has trouble picking up water between closely packed buildings, so a lot of flooding in the centre may be missing.</p></div>
-      <div class="rv"><h3 data-i18n="fl_q3">Drains, tides and landslides</h3><p data-i18n="fl_a3">The coloured areas don't include these. Some appear in the news reports.</p></div>
-      <div class="rv"><h3 data-i18n="fl_q4">Accuracy</h3><p data-i18n="fl_a4">We compared the map with 101 surveyed flood marks from the 2020 flood. 81 are inside the coloured area and the other 20 are within 100 m of it.</p></div>
-      <div class="rv"><h3 data-i18n="fl_q5">Earlier floods</h3><p data-i18n="fl_a5">Each one comes from a single satellite image. How big a flood looks depends on when the image was taken, so they can't be compared by size.</p></div>
+      <div class="rv"><h3 data-i18n="fl_q1">Floods included</h3><p><span data-i18n="fl_a1">December 2016, November 2017, October 2020, October 2022 and November 2025. The 2025 flood set the record: the Ha Thanh river reached 7.4 m at Dieu Tri, 23 cm above the 2009 high.</span> <span data-i18n="fl_src">Source</span>: <a href="https://vi.wikipedia.org/wiki/L%C5%A9_l%E1%BB%A5t_mi%E1%BB%81n_Trung_Vi%E1%BB%87t_Nam_2025" target="_blank" rel="noopener">Wikipedia</a></p></div>
+      <div class="rv"><h3 data-i18n="fl_q2">Satellite images</h3><p data-i18n="fl_a2">Each image shows one moment, so it can miss the highest water. The 2025 images were taken after the peak.</p></div>
+      <div class="rv"><h3 data-i18n="fl_q3">City centre</h3><p data-i18n="fl_a3">Radar has trouble picking up water between closely packed buildings, so a lot of flooding in the centre may be missing.</p></div>
+      <div class="rv"><h3 data-i18n="fl_q4">Drains, tides and landslides</h3><p data-i18n="fl_a4">The coloured areas don't include these. Some appear in the news reports.</p></div>
+      <div class="rv"><h3 data-i18n="fl_q5">Accuracy</h3><p data-i18n="fl_a5">We compared the map with 101 surveyed flood marks from the 2020 flood. 88 are inside the coloured area and the other 13 are within 100 m of it.</p></div>
       <div class="rv"><h3 data-i18n="fl_q6">News reports</h3><p data-news="fl_a6"></p></div>
     </div>
     <details class="unplaced" id="unplaced"><summary data-i18n="fl_r_unplaced">Reported places not shown on the map</summary><p data-i18n="fl_a7">Newspapers named these places, but we couldn't find an exact location for them.</p><div id="unplaced-list"></div></details>
-    <p class="fine rv" data-i18n="fl_credit">Flood map and depth: © European Union, Copernicus Emergency Management Service (EMSR848), 2025. Earlier floods: UNOSAT (CC BY-SA). Street map: © OpenStreetMap contributors, Protomaps. News: linked in each report.</p>
+    <p class="fine rv" data-i18n="fl_credit">Flood map and depth: © European Union, Copernicus Emergency Management Service (EMSR848), 2025. Earlier floods: UNOSAT (CC BY-SA). Street map: © OpenStreetMap contributors, Protomaps. News: linked in each report. Mountain shadows removed using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</p>
   </div>
 </section>
 </main>
